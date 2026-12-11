@@ -18,8 +18,8 @@ function getAdminDb() {
 }
 
 const PLANOS: Record<string, { nome: string; valor: number }> = {
-  mensal: { nome: 'Aprova Direito Premium - Mensal', valor: 39.9 },
-  anual: { nome: 'Aprova Direito Premium - Anual OAB', valor: 297.0 },
+  mensal: { nome: 'Aprova Direito Premium - Mensal', valor: 1.99 },
+  anual: { nome: 'Aprova Direito Premium - Anual OAB', valor: 1.99 },
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
