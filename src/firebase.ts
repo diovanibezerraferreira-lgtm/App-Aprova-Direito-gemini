@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCOV5-209276ZjQAtHdfCTQRs1pcTG2HCc",
+  apiKey: "AIzaSyAEYBhvidOw5qbsdW_sta_dNvDDLj28fsY",
   authDomain: "aprova-direito-oficial-gemi.firebaseapp.com",
   projectId: "aprova-direito-oficial-gemi",
   storageBucket: "aprova-direito-oficial-gemi.firebasestorage.app",
