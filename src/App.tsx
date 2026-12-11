@@ -519,6 +519,7 @@ export default function App() {
               { id: 'simulados', label: 'Simulados' },
               { id: 'pecas', label: 'Peças' },
               { id: 'apostilas', label: 'Apostilas' },
+              { id: 'apostilas', label: 'Apostilas' },
               { id: 'desempenho', label: 'Ranking' },
               ...(isAdmin ? [{ id: 'cupons', label: 'Cupons' }] : []),
             ].map((item) => (
@@ -1018,6 +1019,13 @@ export default function App() {
 
         {activeTab === 'pecas' && (
           <LaboratorioPecas
+            isPremium={isPremium}
+            onAbrirCheckout={() => setShowPremiumModal(true)}
+          />
+        )}
+
+        {activeTab === 'apostilas' && (
+          <BibliotecaApostilas
             isPremium={isPremium}
             onAbrirCheckout={() => setShowPremiumModal(true)}
           />
