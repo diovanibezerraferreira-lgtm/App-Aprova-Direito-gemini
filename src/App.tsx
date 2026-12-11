@@ -1,3 +1,4 @@
+import { CentralSuporte } from './components/CentralSuporte';
 import { PlanoEstudosCalendario } from './components/PlanoEstudosCalendario';
 import { RelatorioDesempenho } from './components/RelatorioDesempenho';
 import { BibliotecaApostilas } from './components/BibliotecaApostilas';
@@ -76,7 +77,7 @@ export default function App() {
   const [authName, setAuthName] = useState('');
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'plano' | 'cupons'>('inicio');
+  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'plano' | 'cupons' | 'suporte'>('inicio');
   const [listaCupons, setListaCupons] = useState<Array<{ id: string; tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }>>([]);
   const [novoCupomCodigo, setNovoCupomCodigo] = useState('');
   const [novoCupomTipo, setNovoCupomTipo] = useState<'percentual' | 'fixo'>('percentual');
@@ -523,6 +524,7 @@ export default function App() {
               { id: 'apostilas', label: 'Apostilas' },
               { id: 'desempenho', label: 'Desempenho' },
               { id: 'plano', label: 'Plano de Estudos' },
+              { id: 'suporte', label: 'Suporte' },
               ...(isAdmin ? [{ id: 'cupons', label: 'Cupons' }] : []),
             ].map((item) => (
               <button
@@ -1294,6 +1296,17 @@ export default function App() {
             onIrParaDesempenho={() => setActiveTab('desempenho')}
           />
         )}
+        {activeTab === 'suporte' && (
+          <CentralSuporte
+            nomeAluno={user?.displayName || user?.email?.split('@')[0] || 'Estudante OAB'}
+            emailAluno={user?.email || ''}
+            isPremium={isPremium}
+            onVerificarPremium={() => setShowPremiumModal(true)}
+            onIrParaPerfil={() => setActiveTab('desempenho')}
+          />
+        )}
+
+
 
 
       </main>
