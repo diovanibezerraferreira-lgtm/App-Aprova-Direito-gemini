@@ -1,3 +1,4 @@
+import { RelatorioDesempenho } from './components/RelatorioDesempenho';
 import { BibliotecaApostilas } from './components/BibliotecaApostilas';
 import { CentralOAB } from './components/CentralOAB';
 import { CatalogoSimulados } from './components/CatalogoSimulados';
@@ -1105,7 +1106,27 @@ export default function App() {
           </div>
         )}
         {activeTab === 'desempenho' && (
-          <div className="max-w-4xl mx-auto bg-[#111C33] rounded-2xl border border-slate-800 p-6">
+          <div className="max-w-6xl mx-auto space-y-8">
+            <RelatorioDesempenho
+              nomeAluno={user?.displayName || user?.email?.split('@')[0] || 'Estudante OAB'}
+              isPremium={isPremium}
+              estatisticasAluno={estatisticasAluno}
+              onIrParaQuestoes={(filtro) => {
+                if (filtro?.disciplina) {
+                  const found = questoes.find((q: any) =>
+                    q.disciplina.toLowerCase().includes(filtro.disciplina!.toLowerCase())
+                  );
+                  if (found) setDisciplinaFiltro(found.disciplina);
+                }
+                setStatusFiltro(filtro?.apenasErros ? 'erradas' : 'todas');
+                setCurrentIdx(0);
+                setActiveTab('questoes');
+              }}
+              onIrParaSimulados={() => setActiveTab('simulados')}
+              onAbrirCheckout={() => setShowPremiumModal(true)}
+            />
+
+            <div className="bg-[#111C33] rounded-2xl border border-slate-800 p-6">
             <div className="flex items-center gap-3 mb-6">
               <Trophy className="w-6 h-6 text-[#E5C158]" />
               <h2 className="font-serif text-xl font-bold">Ranking Nacional (Tempo Real)</h2>
@@ -1134,6 +1155,7 @@ export default function App() {
                 </tbody>
               </table>
             )}
+          </div>
           </div>
         )}
               {activeTab === 'cupons' && isAdmin && (
