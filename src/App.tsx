@@ -201,7 +201,7 @@ export default function App() {
 
   const recarregarQuestoesFirestore = async (forcar = false) => {
     setCarregandoQuestoes(true);
-    const CACHE_KEY = 'aprova_direito_questoes_v1';
+    const CACHE_KEY = 'aprova_direito_questoes_v2';
     const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 24 horas
 
     try {
@@ -739,8 +739,14 @@ export default function App() {
                         }}
                         className={`px-2.5 py-1 rounded-md text-xs ${
                           dificuldadeFiltro === dif
-                            ? 'bg-[#E5C158] text-[#0A111F] font-bold'
-                            : 'bg-[#0A111F] text-slate-300 border border-slate-800'
+                            ? dif === 'Fácil'
+                              ? 'bg-emerald-500 text-[#0A111F] font-bold'
+                              : dif === 'Médio'
+                              ? 'bg-[#E5C158] text-[#0A111F] font-bold'
+                              : dif === 'Difícil'
+                              ? 'bg-rose-500 text-white font-bold'
+                              : 'bg-[#E5C158] text-[#0A111F] font-bold'
+                            : 'bg-[#0A111F] text-slate-300 border border-slate-800 hover:border-slate-600'
                         }`}
                       >
                         {dif}

@@ -36,9 +36,20 @@ const MATRIZ_DISCIPLINAS = {
   'Filosofia': ['Filosofia Antiga (Platão e Aristóteles - Justiça e Lei)', 'Jusnaturalismo Clássico e Moderno', 'Positivismo Jurídico (Hans Kelsen e Herbert Hart)', 'Pós-Positivismo e Neoconstitucionalismo (Ronald Dworkin e Robert Alexy)', 'Teoria da Justiça (John Rawls)', 'Hermenêutica Jurídica e Argumentação (Chaïm Perelman)', 'Ética, Moral e Direito (Immanuel Kant e Norberto Bobbio)']
 };
 
-const METAS_ESPECIFICAS = { Filosofia: 100 };
+const METAS_ESPECIFICAS = {
+  Filosofia: 100,
+  Penal: 300,
+  Constitucional: 300,
+  'Proc. Penal': 300,
+  'Proc. Civil': 300,
+  LEP: 300,
+  ECA: 300,
+  'Proc. Trabalho': 300,
+  Trabalho: 300,
+  Consumidor: 300,
+};
 const getMetaDisciplina = (disciplina) => METAS_ESPECIFICAS[disciplina] || 200;
-const TAMANHO_LOTE = 5;
+const TAMANHO_LOTE = 10;
 
 function normalizarTexto(txt) {
   return txt
@@ -84,7 +95,8 @@ REGRAS OBRIGATÓRIAS DE AUDITORIA:
 3. NÃO gere questões de outras disciplinas.
 4. NÃO repita casos práticos nem artigos já cobrados nestas questões anteriores:
 ${resumosAnteriores || '(Nenhuma ainda)'}
-5. Cada questão deve ter:
+5. Distribua equilibradamente o campo "dificuldade" entre "Fácil", "Médio" e "Difícil" (variando a complexidade doutrinária, jurisprudencial e de pegadinhas FGV).
+6. Cada questão deve ter:
    - "disciplina": "${disciplina}"
    - "tema": string (da lista permitida)
    - "dificuldade": "Fácil" | "Médio" | "Difícil"
