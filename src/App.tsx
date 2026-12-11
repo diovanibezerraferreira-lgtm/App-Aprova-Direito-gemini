@@ -1,3 +1,4 @@
+import { LaboratorioPecas } from './components/LaboratorioPecas';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Scale, Clock, Trophy, Sparkles, CheckCircle2,
@@ -69,7 +70,7 @@ export default function App() {
   const [authName, setAuthName] = useState('');
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'questoes' | 'simulados' | 'desempenho' | 'cupons'>('inicio');
+  const [activeTab, setActiveTab] = useState<'inicio' | 'questoes' | 'simulados' | 'pecas' | 'desempenho' | 'cupons'>('inicio');
   const [listaCupons, setListaCupons] = useState<Array<{ id: string; tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }>>([]);
   const [novoCupomCodigo, setNovoCupomCodigo] = useState('');
   const [novoCupomTipo, setNovoCupomTipo] = useState<'percentual' | 'fixo'>('percentual');
@@ -509,6 +510,7 @@ export default function App() {
               { id: 'inicio', label: 'Início' },
               { id: 'questoes', label: `Questões (${questoes.length})` },
               { id: 'simulados', label: 'Simulados' },
+              { id: 'pecas', label: 'Peças' },
               { id: 'desempenho', label: 'Ranking' },
               ...(isAdmin ? [{ id: 'cupons', label: 'Cupons' }] : []),
             ].map((item) => (
@@ -964,6 +966,13 @@ export default function App() {
               </div>
             )}
           </div>
+        )}
+
+        {activeTab === 'pecas' && (
+          <LaboratorioPecas
+            isPremium={isPremium}
+            onAbrirCheckout={() => setShowPremiumModal(true)}
+          />
         )}
 
         {activeTab === 'desempenho' && (
