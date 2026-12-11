@@ -1,3 +1,4 @@
+import { PlanoEstudosCalendario } from './components/PlanoEstudosCalendario';
 import { RelatorioDesempenho } from './components/RelatorioDesempenho';
 import { BibliotecaApostilas } from './components/BibliotecaApostilas';
 import { CentralOAB } from './components/CentralOAB';
@@ -75,7 +76,7 @@ export default function App() {
   const [authName, setAuthName] = useState('');
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'cupons'>('inicio');
+  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'plano' | 'cupons'>('inicio');
   const [listaCupons, setListaCupons] = useState<Array<{ id: string; tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }>>([]);
   const [novoCupomCodigo, setNovoCupomCodigo] = useState('');
   const [novoCupomTipo, setNovoCupomTipo] = useState<'percentual' | 'fixo'>('percentual');
@@ -520,7 +521,8 @@ export default function App() {
               { id: 'simulados', label: 'Simulados' },
               { id: 'pecas', label: 'Peças' },
               { id: 'apostilas', label: 'Apostilas' },
-              { id: 'desempenho', label: 'Ranking' },
+              { id: 'desempenho', label: 'Desempenho' },
+              { id: 'plano', label: 'Plano de Estudos' },
               ...(isAdmin ? [{ id: 'cupons', label: 'Cupons' }] : []),
             ].map((item) => (
               <button
@@ -1274,6 +1276,26 @@ export default function App() {
             </div>
           </div>
         )}
+        {activeTab === 'plano' && (
+          <PlanoEstudosCalendario
+            nomeAluno={user?.displayName || user?.email?.split('@')[0] || 'Estudante OAB'}
+            estatisticasAluno={estatisticasAluno}
+            onIrParaQuestoes={(disc) => {
+              if (disc) {
+                const found = questoes.find((q: any) =>
+                  q.disciplina.toLowerCase().includes(disc.toLowerCase())
+                );
+                if (found) setDisciplinaFiltro(found.disciplina);
+              }
+              setStatusFiltro('todas');
+              setCurrentIdx(0);
+              setActiveTab('questoes');
+            }}
+            onIrParaDesempenho={() => setActiveTab('desempenho')}
+          />
+        )}
+
+
       </main>
 
       {showAuthModal && (
