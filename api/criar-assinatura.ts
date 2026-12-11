@@ -22,11 +22,11 @@ const PLANOS: Record<string, { nome: string; valor: number }> = {
   anual: { nome: 'Aprova Direito Premium - Anual OAB', valor: 299.9 },
 };
 
-// Cupons padrão ativos no código (além dos cadastrados na coleção "cupons" do Firestore)
 const CUPONS_PADRAO: Record<string, { tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }> = {
   OAB10: { tipo: 'percentual', valor: 10, ativo: true },
   APROVA20: { tipo: 'percentual', valor: 20, ativo: true },
   LANCAMENTO: { tipo: 'percentual', valor: 15, ativo: true },
+  TESTE50: { tipo: 'percentual', valor: 50, ativo: true },
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -45,8 +45,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ error: 'ASAAS_API_KEY não configurada na Vercel.' });
     }
 
-    const adminDb = getAdminDb();
-
     const baseUrl =
       process.env.ASAAS_ENV === 'sandbox'
         ? 'https://api-sandbox.asaas.com/v3'
@@ -61,7 +59,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const chavePlano = String(planoId || 'mensal').toLowerCase();
     const plano = PLANOS[chavePlano] || PLANOS.mensal;
 
-    // 1. Validar cupom de desconto (se informado)
     let valorFinal = plano.valor;
     let cupomAplicado = '';
 
@@ -69,11 +66,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const codigoCupom = String(cupom).trim().toUpperCase();
       let dadosCupom: { tipo: string; valor: number; ativo: boolean } | null = null;
 
-      // Primeiro busca no Firestore (coleção "cupons", documento = código em maiúsculas)
-      const cupomSnap = await adminDb.collection('cupons').doc(codigoCupom).get();
-      if (cupomSnap.exists) {
-        dadosCupom = cupomSnap.data() as any;
-      } else if (CUPONS_PADRAO[codigoCupom]) {
+      try {
+        const adminDb = getAdminDb();
+        const cupomSnap = await adminDb.collection('cupons').doc(codigoCupom).get();
+        if (cupomSnap.exists) {
+          dadosCupom = cupomSnap.data() as any;
+        }
+      } catch (fsErr) {
+        console.warn('Aviso ao ler cupom no Firestore (usando fallback local):', fsErr);
+      }
+
+      if (!dadosCupom && CUPONS_PADRAO[codigoCupom]) {
         dadosCupom = CUPONS_PADRAO[codigoCupom];
       }
 
@@ -87,12 +90,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         valorFinal = plano.valor - Number(dadosCupom.valor);
       }
 
-      // Garante valor mínimo de R$ 5,00 exigido pelo Pix do Asaas em produção
       valorFinal = Math.max(5.0, Number(valorFinal.toFixed(2)));
       cupomAplicado = codigoCupom;
     }
 
-    // 2. Buscar ou criar cliente no Asaas
     let customerId = '';
     const searchResp = await fetch(`${baseUrl}/customers?cpfCnpj=${cpfLimpo}`, { headers });
     const searchData = await searchResp.json();
@@ -118,7 +119,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       customerId = createCustData.id;
     }
 
-    // 3. Criar cobrança Pix no Asaas com o valor já descontado
     const vencimento = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
     const descricao = cupomAplicado
       ? `${plano.nome} (Cupom: ${cupomAplicado})`
@@ -142,25 +142,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: msg });
     }
 
-    // 4. Obter QR Code e Pix Copia e Cola
     const qrResp = await fetch(`${baseUrl}/payments/${paymentData.id}/pixQrCode`, { headers });
     const qrData = await qrResp.json();
 
-    // 5. Registrar cobrança pendente no Firestore
-    await adminDb.collection('pagamentos').doc(paymentData.id).set(
-      {
-        uid,
-        paymentId: paymentData.id,
-        customerId,
-        planoId: chavePlano,
-        valorOriginal: plano.valor,
-        valor: valorFinal,
-        cupom: cupomAplicado || null,
-        status: paymentData.status || 'PENDING',
-        createdAt: new Date().toISOString(),
-      },
-      { merge: true }
-    );
+    try {
+      const adminDb = getAdminDb();
+      await adminDb.collection('pagamentos').doc(paymentData.id).set(
+        {
+          uid,
+          paymentId: paymentData.id,
+          customerId,
+          planoId: chavePlano,
+          valorOriginal: plano.valor,
+          valor: valorFinal,
+          cupom: cupomAplicado || null,
+          status: paymentData.status || 'PENDING',
+          createdAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+    } catch (fsWriteErr) {
+      console.warn('Aviso ao gravar pagamento pendente no Firestore:', fsWriteErr);
+    }
 
     return res.status(200).json({
       paymentId: paymentData.id,

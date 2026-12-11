@@ -187,9 +187,24 @@ export default function App() {
     return () => unsubAuth();
   }, []);
 
-  const recarregarQuestoesFirestore = async () => {
+  const recarregarQuestoesFirestore = async (forcar = false) => {
     setCarregandoQuestoes(true);
+    const CACHE_KEY = 'aprova_direito_questoes_v1';
+    const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 horas
+
     try {
+      if (!forcar) {
+        const cachedRaw = localStorage.getItem(CACHE_KEY);
+        if (cachedRaw) {
+          const parsed = JSON.parse(cachedRaw);
+          if (parsed?.ts && Date.now() - parsed.ts < CACHE_TTL && Array.isArray(parsed.lista) && parsed.lista.length > 0) {
+            setQuestoes(parsed.lista);
+            setCarregandoQuestoes(false);
+            return;
+          }
+        }
+      }
+
       const qSnap = await getDocs(collection(db, 'questions'));
       const lista: Question[] = qSnap.docs.map((d) => {
         const data = d.data();
@@ -208,8 +223,18 @@ export default function App() {
         };
       });
       setQuestoes(lista);
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), lista }));
+      } catch {}
     } catch (err) {
       console.error('Erro ao buscar questões:', err);
+      const cachedRaw = localStorage.getItem(CACHE_KEY);
+      if (cachedRaw) {
+        try {
+          const parsed = JSON.parse(cachedRaw);
+          if (Array.isArray(parsed.lista)) setQuestoes(parsed.lista);
+        } catch {}
+      }
     } finally {
       setCarregandoQuestoes(false);
     }
