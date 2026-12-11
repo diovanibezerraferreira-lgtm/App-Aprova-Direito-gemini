@@ -933,7 +933,7 @@ export default function App() {
                     className={`p-3 rounded-xl border text-left ${planoSelecionado === 'mensal' ? 'border-[#E5C158] bg-[#E5C158]/10' : 'border-slate-800 bg-[#0A111F]'}`}
                   >
                     <div className="text-xs text-slate-400">Mensal</div>
-                    <div className="text-lg font-bold">R$ 1,99</div>
+                    <div className="text-lg font-bold">R$ 5,99</div>
                   </button>
                   <button
                     type="button"
@@ -941,7 +941,7 @@ export default function App() {
                     className={`p-3 rounded-xl border text-left ${planoSelecionado === 'anual' ? 'border-[#E5C158] bg-[#E5C158]/10' : 'border-slate-800 bg-[#0A111F]'}`}
                   >
                     <div className="text-xs text-[#E5C158] font-semibold">Anual OAB</div>
-                    <div className="text-lg font-bold">R$ 1,99</div>
+                    <div className="text-lg font-bold">R$ 5,99</div>
                   </button>
                 </div>
 
