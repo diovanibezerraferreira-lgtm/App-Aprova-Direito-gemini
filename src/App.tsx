@@ -127,6 +127,7 @@ export default function App() {
   const [disciplinaFiltro, setDisciplinaFiltro] = useState<string>('Todas');
   const [temaFiltro, setTemaFiltro] = useState<string>('Todos');
   const [dificuldadeFiltro, setDificuldadeFiltro] = useState<string>('Todas');
+  const [statusFiltro, setStatusFiltro] = useState<'todas' | 'nao_resolvidas' | 'erradas' | 'acertadas'>('todas');
 
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -276,14 +277,48 @@ export default function App() {
 
   const questoesFiltradas = useMemo(() => {
     return questoes.filter((q) => {
-      const okDisc = disciplinaFiltro === 'Todas' || q.disciplina === disciplinaFiltro;
-      const temaAtual = q.tema || q.assunto || 'Geral';
-      const okTema = temaFiltro === 'Todos' || temaAtual === temaFiltro;
-      const difAtual = q.dificuldade || 'Médio';
-      const okDif = dificuldadeFiltro === 'Todas' || difAtual === dificuldadeFiltro;
-      return okDisc && okTema && okDif;
+      if (disciplinaFiltro !== 'Todas' && q.disciplina !== disciplinaFiltro) return false;
+      if (temaFiltro !== 'Todos' && q.tema !== temaFiltro) return false;
+      if (dificuldadeFiltro !== 'Todas' && q.dificuldade !== dificuldadeFiltro) return false;
+      const resp = historicoRespostas[q.id];
+      if (statusFiltro === 'nao_resolvidas' && resp) return false;
+      if (statusFiltro === 'erradas' && (!resp || resp.acertou)) return false;
+      if (statusFiltro === 'acertadas' && (!resp || !resp.acertou)) return false;
+      return true;
     });
-  }, [questoes, disciplinaFiltro, temaFiltro, dificuldadeFiltro]);
+  }, [questoes, disciplinaFiltro, temaFiltro, dificuldadeFiltro, statusFiltro, historicoRespostas]);
+
+  const estatisticasAluno = useMemo(() => {
+    const mapaQuestoes = new Map(questoes.map((q) => [q.id, q]));
+    let totalRespondidas = 0;
+    let totalAcertos = 0;
+    let totalErros = 0;
+    const porDisciplina: Record<string, { respondidas: number; acertos: number }> = {};
+
+    for (const [qId, reg] of Object.entries(historicoRespostas)) {
+      totalRespondidas += 1;
+      if (reg.acertou) totalAcertos += 1;
+      else totalErros += 1;
+
+      const qObj = mapaQuestoes.get(qId);
+      const disc = qObj?.disciplina || 'Outras';
+      if (!porDisciplina[disc]) porDisciplina[disc] = { respondidas: 0, acertos: 0 };
+      porDisciplina[disc].respondidas += 1;
+      if (reg.acertou) porDisciplina[disc].acertos += 1;
+    }
+
+    const disciplinasOrdenadas = Object.entries(porDisciplina)
+      .map(([nome, dados]) => ({
+        nome,
+        respondidas: dados.respondidas,
+        acertos: dados.acertos,
+        taxa: Math.round((dados.acertos / dados.respondidas) * 100),
+      }))
+      .sort((a, b) => b.respondidas - a.respondidas);
+
+    const taxaGeral = totalRespondidas > 0 ? Math.round((totalAcertos / totalRespondidas) * 100) : 0;
+    return { totalRespondidas, totalAcertos, totalErros, taxaGeral, disciplinasOrdenadas };
+  }, [questoes, historicoRespostas]);
 
   const questaoAtual = questoesFiltradas[currentIdx] || questoesFiltradas[0];
 
@@ -645,7 +680,33 @@ export default function App() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <BarChart2 className="w-4 h-4 text-[#E5C158]" />
-                    <span className="text-xs text-slate-400">Dificuldade:</span>
+                    <div className="flex flex-wrap items-center gap-1.5 mr-3">
+                    <span className="text-xs text-slate-400">Status:</span>
+                    {[
+                      { id: 'todas', label: 'Todas' },
+                      { id: 'nao_resolvidas', label: 'Não Resolvidas' },
+                      { id: 'erradas', label: `Caderno de Erros (${estatisticasAluno.totalErros})` },
+                      { id: 'acertadas', label: 'Acertadas' },
+                    ].map((st) => (
+                      <button
+                        key={st.id}
+                        onClick={() => {
+                          setStatusFiltro(st.id as any);
+                          setCurrentIdx(0);
+                        }}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                          statusFiltro === st.id
+                            ? st.id === 'erradas'
+                              ? 'bg-red-500/20 text-red-300 border border-red-500/40'
+                              : 'bg-[#E5C158] text-[#0A111F] font-semibold'
+                            : 'bg-[#0A111F] text-slate-400 border border-slate-800 hover:text-white'
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-xs text-slate-400">Dificuldade:</span>
                     {['Todas', 'Fácil', 'Médio', 'Difícil'].map((dif) => (
                       <button
                         key={dif}
@@ -905,6 +966,73 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === 'desempenho' && (
+          <div className="max-w-4xl mx-auto space-y-6">
+            <div className="bg-[#111C33] rounded-2xl border border-slate-800 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                <div>
+                  <h2 className="font-serif text-xl font-bold text-white">Meu Desempenho Individual</h2>
+                  <p className="text-xs text-slate-400 mt-0.5">Estatísticas consolidadas do seu histórico de resolução</p>
+                </div>
+                {estatisticasAluno.totalErros > 0 && (
+                  <button
+                    onClick={() => {
+                      setStatusFiltro('erradas');
+                      setActiveTab('questoes');
+                      setCurrentIdx(0);
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-semibold hover:bg-red-500/25 transition"
+                  >
+                    Revisar Caderno de Erros ({estatisticasAluno.totalErros})
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                <div className="bg-[#0A111F] border border-slate-800 rounded-xl p-3.5">
+                  <p className="text-[11px] text-slate-400 uppercase tracking-wider">Resolvidas</p>
+                  <p className="text-xl font-bold text-white mt-1">{estatisticasAluno.totalRespondidas}</p>
+                </div>
+                <div className="bg-[#0A111F] border border-slate-800 rounded-xl p-3.5">
+                  <p className="text-[11px] text-slate-400 uppercase tracking-wider">Acertos</p>
+                  <p className="text-xl font-bold text-emerald-400 mt-1">{estatisticasAluno.totalAcertos}</p>
+                </div>
+                <div className="bg-[#0A111F] border border-slate-800 rounded-xl p-3.5">
+                  <p className="text-[11px] text-slate-400 uppercase tracking-wider">Erros (Revisar)</p>
+                  <p className="text-xl font-bold text-red-400 mt-1">{estatisticasAluno.totalErros}</p>
+                </div>
+                <div className="bg-[#0A111F] border border-slate-800 rounded-xl p-3.5">
+                  <p className="text-[11px] text-slate-400 uppercase tracking-wider">Aproveitamento</p>
+                  <p className="text-xl font-bold text-[#E5C158] mt-1">{estatisticasAluno.taxaGeral}%</p>
+                </div>
+              </div>
+
+              {estatisticasAluno.disciplinasOrdenadas.length === 0 ? (
+                <p className="text-xs text-slate-400">Resolva questões na aba Questões para visualizar seu aproveitamento por disciplina.</p>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Aproveitamento por Disciplina</p>
+                  {estatisticasAluno.disciplinasOrdenadas.map((d) => (
+                    <div key={d.nome} className="bg-[#0A111F] border border-slate-800/80 rounded-xl p-3">
+                      <div className="flex items-center justify-between text-xs mb-1.5">
+                        <span className="font-medium text-slate-200">{d.nome}</span>
+                        <span className="text-slate-400">
+                          {d.acertos}/{d.respondidas} acertos (<strong className="text-[#E5C158]">{d.taxa}%</strong>)
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${d.taxa >= 70 ? 'bg-emerald-500' : d.taxa >= 50 ? 'bg-[#E5C158]' : 'bg-red-500'}`}
+                          style={{ width: `${d.taxa}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {activeTab === 'desempenho' && (
           <div className="max-w-4xl mx-auto bg-[#111C33] rounded-2xl border border-slate-800 p-6">
             <div className="flex items-center gap-3 mb-6">
