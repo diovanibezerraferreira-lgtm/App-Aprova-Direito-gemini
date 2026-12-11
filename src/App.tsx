@@ -190,7 +190,7 @@ export default function App() {
   const recarregarQuestoesFirestore = async (forcar = false) => {
     setCarregandoQuestoes(true);
     const CACHE_KEY = 'aprova_direito_questoes_v1';
-    const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 horas
+    const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 24 horas
 
     try {
       if (!forcar) {
