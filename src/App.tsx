@@ -571,7 +571,7 @@ export default function App() {
 
                 <div className="flex items-center gap-3 text-xs">
                   <button
-                    onClick={recarregarQuestoesFirestore}
+                    onClick={() => recarregarQuestoesFirestore(true)}
                     className="px-3 py-1.5 rounded-lg bg-[#0A111F] border border-slate-700 text-[#E5C158] hover:border-[#E5C158]"
                   >
                     Atualizar Contagem ({questoes.length})
