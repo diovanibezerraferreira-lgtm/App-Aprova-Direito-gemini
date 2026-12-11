@@ -1,8 +1,10 @@
+import { CatalogoSimulados } from './components/CatalogoSimulados';
+import { type SimuladoDirecionado } from './data/simuladosData';
 import { LaboratorioPecas } from './components/LaboratorioPecas';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Scale, Clock, Trophy, Sparkles, CheckCircle2,
-  XCircle, ChevronRight, ChevronLeft, Play, Send,
+  XCircle, ChevronRight, ChevronLeft, Send,
   Filter, Crown, User, QrCode, Copy, Check,
   LogIn, LogOut, Loader2, Tag, BarChart2, Lock
 } from 'lucide-react';
@@ -140,6 +142,8 @@ export default function App() {
   const [iaLoading, setIaLoading] = useState<boolean>(false);
 
   const [simuladoAtivo, setSimuladoAtivo] = useState<boolean>(false);
+  const [simuladoAtualInfo, setSimuladoAtualInfo] = useState<SimuladoDirecionado | null>(null);
+  const [questoesDoSimulado, setQuestoesDoSimulado] = useState<any[]>([]);
   const [simuladoRespostas, setSimuladoRespostas] = useState<Record<string, number>>({});
   const [simuladoFinalizado, setSimuladoFinalizado] = useState<boolean>(false);
   const [tempoRestante, setTempoRestante] = useState<number>(1800);
@@ -910,30 +914,53 @@ export default function App() {
         )}
 
         {activeTab === 'simulados' && (
-          <div className="max-w-4xl mx-auto space-y-6">
+          <div className="max-w-6xl mx-auto space-y-6">
             {!simuladoAtivo ? (
-              <div className="bg-[#111C33] rounded-2xl border border-slate-800 p-8 text-center space-y-5">
-                <Clock className="w-10 h-10 text-[#E5C158] mx-auto" />
-                <h2 className="font-serif text-2xl font-bold">Simulado Oficial Cronometrado</h2>
-                <p className="text-sm text-slate-300">Resolva 20 questões selecionadas e envie sua pontuação para o Ranking Nacional.</p>
-                <button
-                  onClick={() => {
-                    setSimuladoRespostas({});
-                    setSimuladoFinalizado(false);
-                    setTempoRestante(1800);
-                    setSimuladoAtivo(true);
-                  }}
-                  className="px-6 py-3 rounded-xl bg-[#E5C158] text-[#0A111F] font-bold text-sm inline-flex items-center gap-2"
-                >
-                  <Play className="w-4 h-4" /> Iniciar Simulado
-                </button>
-              </div>
+              <CatalogoSimulados
+                isPremium={isPremium}
+                onAbrirCheckout={() => setShowPremiumModal(true)}
+                onIniciarSimulado={(sim) => {
+                  const pool =
+                    sim.disciplinasAlvo.length > 0
+                      ? questoes.filter((q) =>
+                          sim.disciplinasAlvo.some((alvo) =>
+                            q.disciplina.toLowerCase().includes(alvo.toLowerCase())
+                          )
+                        )
+                      : questoes;
+                  const base = pool.length >= sim.questoesCount ? pool : questoes;
+                  const embaralhadas = [...base]
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, sim.questoesCount);
+                  setSimuladoAtualInfo(sim);
+                  setQuestoesDoSimulado(embaralhadas);
+                  setSimuladoRespostas({});
+                  setSimuladoFinalizado(false);
+                  setTempoRestante(sim.duracaoMinutos * 60);
+                  setSimuladoAtivo(true);
+                }}
+              />
             ) : (
               <div className="space-y-6">
                 <div className="sticky top-20 z-30 bg-[#111C33] border border-slate-700 rounded-xl p-4 flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#E5C158]">
+                  <div className="flex flex-col">
+                    {simuladoAtualInfo && (
+                      <span className="text-xs font-semibold text-white">{simuladoAtualInfo.titulo}</span>
+                    )}
+                    <span className="text-sm font-bold text-[#E5C158]">
                     Tempo: {Math.floor(tempoRestante / 60).toString().padStart(2, '0')}:{(tempoRestante % 60).toString().padStart(2, '0')}
                   </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        setSimuladoAtivo(false);
+                        setSimuladoFinalizado(false);
+                      }}
+                      className="px-3 py-2 rounded-lg bg-[#0A111F] border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold"
+                    >
+                      Voltar aos 40 Simulados
+                    </button>
                   {!simuladoFinalizado ? (
                     <button onClick={finalizarSimulado} className="px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs">
                       Entregar Prova
@@ -943,13 +970,14 @@ export default function App() {
                       Ver Ranking Atualizado
                     </button>
                   )}
+                  </div>
                 </div>
 
-                {questoes.slice(0, 20).map((q, index) => (
+                {(questoesDoSimulado.length > 0 ? questoesDoSimulado : questoes.slice(0, 20)).map((q: any, index: number) => (
                   <div key={q.id} className="bg-[#111C33] border border-slate-800 rounded-xl p-6 space-y-3">
                     <div className="text-xs text-[#E5C158] font-bold">Questão {index + 1} • {q.disciplina}</div>
                     <p className="text-sm">{q.enunciado}</p>
-                    {q.alternativas.map((alt, idx) => (
+                    {q.alternativas.map((alt: string, idx: number) => (
                       <button
                         key={idx}
                         disabled={simuladoFinalizado}
