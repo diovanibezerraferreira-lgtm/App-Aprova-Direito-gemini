@@ -18,6 +18,7 @@ import {
   collection,
   doc,
   setDoc,
+  deleteDoc,
   getDocs,
   onSnapshot,
   query,
@@ -56,6 +57,7 @@ const DISCIPLINAS_OFICIAIS = [
 ];
 
 const LIMITE_DIARIO_GRATUITO = 10;
+const ADMIN_EMAILS = ["diovanibezerraferreira@gmail.com"];
 
 export default function App() {
   const [user, setUser] = useState<FirebaseUser | null>(null);
@@ -67,8 +69,57 @@ export default function App() {
   const [authName, setAuthName] = useState('');
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'questoes' | 'simulados' | 'desempenho'>('inicio');
+  const [activeTab, setActiveTab] = useState<'inicio' | 'questoes' | 'simulados' | 'desempenho' | 'cupons'>('inicio');
+  const [listaCupons, setListaCupons] = useState<Array<{ id: string; tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }>>([]);
+  const [novoCupomCodigo, setNovoCupomCodigo] = useState('');
+  const [novoCupomTipo, setNovoCupomTipo] = useState<'percentual' | 'fixo'>('percentual');
+  const [novoCupomValor, setNovoCupomValor] = useState('');
+  const [salvandoCupom, setSalvandoCupom] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
+  const isAdmin = Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const unsub = onSnapshot(collection(db, "cupons"), (snap) => {
+      setListaCupons(
+        snap.docs.map((d) => ({
+          id: d.id,
+          tipo: (d.data().tipo as 'percentual' | 'fixo') || 'percentual',
+          valor: Number(d.data().valor || 0),
+          ativo: d.data().ativo !== false,
+        }))
+      );
+    });
+    return () => unsub();
+  }, [isAdmin]);
+
+  const handleSalvarCupom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const codigo = novoCupomCodigo.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const valorNum = Number(String(novoCupomValor).replace(",", "."));
+    if (!codigo || !valorNum || valorNum <= 0) return;
+    setSalvandoCupom(true);
+    try {
+      await setDoc(doc(db, "cupons", codigo), {
+        tipo: novoCupomTipo,
+        valor: valorNum,
+        ativo: true,
+        updatedAt: new Date().toISOString(),
+      });
+      setNovoCupomCodigo("");
+      setNovoCupomValor("");
+    } finally {
+      setSalvandoCupom(false);
+    }
+  };
+
+  const handleAlternarCupom = async (id: string, ativoAtual: boolean) => {
+    await setDoc(doc(db, "cupons", id), { ativo: !ativoAtual }, { merge: true });
+  };
+
+  const handleExcluirCupom = async (id: string) => {
+    await deleteDoc(doc(db, "cupons", id));
+  };
   const [showPremiumModal, setShowPremiumModal] = useState(false);
 
   const [questoes, setQuestoes] = useState<Question[]>([]);
@@ -399,6 +450,7 @@ export default function App() {
               { id: 'questoes', label: `Questões (${questoes.length})` },
               { id: 'simulados', label: 'Simulados' },
               { id: 'desempenho', label: 'Ranking' },
+              ...(isAdmin ? [{ id: 'cupons', label: 'Cupons' }] : []),
             ].map((item) => (
               <button
                 key={item.id}
@@ -858,6 +910,122 @@ export default function App() {
                 </tbody>
               </table>
             )}
+          </div>
+        )}
+              {activeTab === 'cupons' && isAdmin && (
+          <div className="max-w-4xl mx-auto bg-[#111C33] rounded-2xl border border-slate-800 p-6 space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Tag className="w-6 h-6 text-[#E5C158]" />
+                <div>
+                  <h2 className="font-serif text-xl font-bold">Gerenciador de Cupons (Admin)</h2>
+                  <p className="text-xs text-slate-400">Crie, ative ou pause códigos promocionais aplicados no checkout Pix.</p>
+                </div>
+              </div>
+            </div>
+
+            <form onSubmit={handleSalvarCupom} className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-[#0A111F] p-4 rounded-xl border border-slate-800">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Código do Cupom</label>
+                <input
+                  type="text"
+                  value={novoCupomCodigo}
+                  onChange={(e) => setNovoCupomCodigo(e.target.value.toUpperCase())}
+                  placeholder="EX: OAB25"
+                  required
+                  className="w-full bg-[#111C33] border border-slate-700 rounded-lg px-3 py-2 text-sm uppercase font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Tipo de Desconto</label>
+                <select
+                  value={novoCupomTipo}
+                  onChange={(e) => setNovoCupomTipo(e.target.value as any)}
+                  className="w-full bg-[#111C33] border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                >
+                  <option value="percentual">Porcentagem (%)</option>
+                  <option value="fixo">Valor Fixo (R$)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  {novoCupomTipo === 'percentual' ? 'Desconto (%)' : 'Desconto (R$)'}
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  value={novoCupomValor}
+                  onChange={(e) => setNovoCupomValor(e.target.value)}
+                  placeholder={novoCupomTipo === 'percentual' ? '20' : '10.00'}
+                  required
+                  className="w-full bg-[#111C33] border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  disabled={salvandoCupom}
+                  className="w-full py-2 px-4 rounded-lg bg-[#E5C158] text-[#0A111F] font-bold text-sm hover:opacity-90 transition"
+                >
+                  {salvandoCupom ? 'Salvando...' : '+ Criar Cupom'}
+                </button>
+              </div>
+            </form>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-800 text-xs text-slate-400">
+                    <th className="py-3 px-4">Código</th>
+                    <th className="py-3 px-4">Desconto</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {listaCupons.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-xs text-slate-400">
+                        Nenhum cupom personalizado cadastrado no Firestore ainda. (Os cupons padrão OAB10, APROVA20 e LANCAMENTO continuam ativos na API).
+                      </td>
+                    </tr>
+                  ) : (
+                    listaCupons.map((c) => (
+                      <tr key={c.id}>
+                        <td className="py-3 px-4 font-mono font-bold text-[#E5C158]">{c.id}</td>
+                        <td className="py-3 px-4">
+                          {c.tipo === 'percentual'
+                            ? c.valor + '% OFF'
+                            : 'R$ ' + c.valor.toFixed(2).replace(".", ",") + ' OFF'}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className={'px-2 py-0.5 rounded-full text-xs font-medium ' + (c.ativo ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-700/50 text-slate-400')}>
+                            {c.ativo ? 'Ativo' : 'Pausado'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => handleAlternarCupom(c.id, c.ativo)}
+                            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs"
+                          >
+                            {c.ativo ? 'Pausar' : 'Ativar'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleExcluirCupom(c.id)}
+                            className="px-2.5 py-1 rounded bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs"
+                          >
+                            Excluir
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </main>
