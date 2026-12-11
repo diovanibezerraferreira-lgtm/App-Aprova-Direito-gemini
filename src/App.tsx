@@ -1,3 +1,4 @@
+import { CentralOAB } from './components/CentralOAB';
 import { CatalogoSimulados } from './components/CatalogoSimulados';
 import { type SimuladoDirecionado } from './data/simuladosData';
 import { LaboratorioPecas } from './components/LaboratorioPecas';
@@ -72,7 +73,7 @@ export default function App() {
   const [authName, setAuthName] = useState('');
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'questoes' | 'simulados' | 'pecas' | 'desempenho' | 'cupons'>('inicio');
+  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'desempenho' | 'cupons'>('inicio');
   const [listaCupons, setListaCupons] = useState<Array<{ id: string; tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }>>([]);
   const [novoCupomCodigo, setNovoCupomCodigo] = useState('');
   const [novoCupomTipo, setNovoCupomTipo] = useState<'percentual' | 'fixo'>('percentual');
@@ -512,6 +513,7 @@ export default function App() {
           <nav className="flex items-center gap-1 text-xs font-medium">
             {[
               { id: 'inicio', label: 'Início' },
+              { id: 'oab', label: 'OAB' },
               { id: 'questoes', label: `Questões (${questoes.length})` },
               { id: 'simulados', label: 'Simulados' },
               { id: 'pecas', label: 'Peças' },
@@ -994,6 +996,22 @@ export default function App() {
               </div>
             )}
           </div>
+        )}
+
+        {activeTab === 'oab' && (
+          <CentralOAB
+            onIrParaQuestoes={(disc) => {
+              if (disc) {
+                const found = questoes.find((q: any) => q.disciplina.toLowerCase().includes(disc.toLowerCase()));
+                if (found) setDisciplinaFiltro(found.disciplina);
+              }
+              setStatusFiltro('todas');
+              setCurrentIdx(0);
+              setActiveTab('questoes');
+            }}
+            onIrParaSimulados={() => setActiveTab('simulados')}
+            onIrParaPecas={() => setActiveTab('pecas')}
+          />
         )}
 
         {activeTab === 'pecas' && (
