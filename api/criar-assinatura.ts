@@ -1,9 +1,25 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { adminDb } from '../lib/firebaseAdmin.js';
+import { initializeApp, cert, getApps } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 
-const PLANOS: Record<string, { nome: string; valor: number; dias: number }> = {
-  mensal: { nome: 'Aprova Direito Premium - Mensal', valor: 39.9, dias: 30 },
-  anual: { nome: 'Aprova Direito Premium - Anual OAB', valor: 297.0, dias: 365 },
+function getAdminDb() {
+  if (getApps().length === 0) {
+    const rawKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    if (!rawKey) {
+      throw new Error('Variável FIREBASE_SERVICE_ACCOUNT_KEY não encontrada na Vercel.');
+    }
+    const serviceAccount = JSON.parse(rawKey);
+    if (serviceAccount.private_key) {
+      serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+    }
+    initializeApp({ credential: cert(serviceAccount) });
+  }
+  return getFirestore();
+}
+
+const PLANOS: Record<string, { nome: string; valor: number }> = {
+  mensal: { nome: 'Aprova Direito Premium - Mensal', valor: 39.9 },
+  anual: { nome: 'Aprova Direito Premium - Anual OAB', valor: 297.0 },
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -21,6 +37,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!apiKey) {
       return res.status(500).json({ error: 'ASAAS_API_KEY não configurada na Vercel.' });
     }
+
+    const adminDb = getAdminDb();
 
     const baseUrl =
       process.env.ASAAS_ENV === 'sandbox'

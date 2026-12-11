@@ -1,5 +1,21 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { adminDb } from '../lib/firebaseAdmin.js';
+import { initializeApp, cert, getApps } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+
+function getAdminDb() {
+  if (getApps().length === 0) {
+    const rawKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    if (!rawKey) {
+      throw new Error('Variável FIREBASE_SERVICE_ACCOUNT_KEY não encontrada na Vercel.');
+    }
+    const serviceAccount = JSON.parse(rawKey);
+    if (serviceAccount.private_key) {
+      serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+    }
+    initializeApp({ credential: cert(serviceAccount) });
+  }
+  return getFirestore();
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -18,6 +34,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!event || !payment?.id) {
       return res.status(200).json({ received: true });
     }
+
+    const adminDb = getAdminDb();
 
     const eventosConfirmados = ['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'];
     if (eventosConfirmados.includes(event)) {
