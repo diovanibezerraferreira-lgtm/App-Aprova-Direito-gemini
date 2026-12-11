@@ -1,3 +1,4 @@
+import { BibliotecaApostilas } from './components/BibliotecaApostilas';
 import { CentralOAB } from './components/CentralOAB';
 import { CatalogoSimulados } from './components/CatalogoSimulados';
 import { type SimuladoDirecionado } from './data/simuladosData';
@@ -73,7 +74,7 @@ export default function App() {
   const [authName, setAuthName] = useState('');
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'desempenho' | 'cupons'>('inicio');
+  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'cupons'>('inicio');
   const [listaCupons, setListaCupons] = useState<Array<{ id: string; tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }>>([]);
   const [novoCupomCodigo, setNovoCupomCodigo] = useState('');
   const [novoCupomTipo, setNovoCupomTipo] = useState<'percentual' | 'fixo'>('percentual');
@@ -517,6 +518,7 @@ export default function App() {
               { id: 'questoes', label: `Questões (${questoes.length})` },
               { id: 'simulados', label: 'Simulados' },
               { id: 'pecas', label: 'Peças' },
+              { id: 'apostilas', label: 'Apostilas' },
               { id: 'desempenho', label: 'Ranking' },
               ...(isAdmin ? [{ id: 'cupons', label: 'Cupons' }] : []),
             ].map((item) => (
@@ -1016,6 +1018,13 @@ export default function App() {
 
         {activeTab === 'pecas' && (
           <LaboratorioPecas
+            isPremium={isPremium}
+            onAbrirCheckout={() => setShowPremiumModal(true)}
+          />
+        )}
+
+        {activeTab === 'apostilas' && (
+          <BibliotecaApostilas
             isPremium={isPremium}
             onAbrirCheckout={() => setShowPremiumModal(true)}
           />
