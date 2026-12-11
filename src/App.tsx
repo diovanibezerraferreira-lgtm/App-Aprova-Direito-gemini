@@ -1,3 +1,4 @@
+import { MeuPerfilConta } from './components/MeuPerfilConta';
 import { CentralSuporte } from './components/CentralSuporte';
 import { PlanoEstudosCalendario } from './components/PlanoEstudosCalendario';
 import { RelatorioDesempenho } from './components/RelatorioDesempenho';
@@ -77,7 +78,7 @@ export default function App() {
   const [authName, setAuthName] = useState('');
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'plano' | 'cupons' | 'suporte'>('inicio');
+  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'plano' | 'cupons' | 'suporte' | 'perfil'>('inicio');
   const [listaCupons, setListaCupons] = useState<Array<{ id: string; tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }>>([]);
   const [novoCupomCodigo, setNovoCupomCodigo] = useState('');
   const [novoCupomTipo, setNovoCupomTipo] = useState<'percentual' | 'fixo'>('percentual');
@@ -556,7 +557,14 @@ export default function App() {
               user ? (
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111C33] border border-slate-800 text-xs">
                   <User className="w-3.5 h-3.5 text-[#E5C158]" />
-                  <span className="max-w-[100px] truncate">{user.displayName || user.email}</span>
+                  <button
+                      type="button"
+                      onClick={() => setActiveTab('perfil')}
+                      title="Abrir Meu Perfil & Conta de Estudos"
+                      className="max-w-[110px] truncate hover:text-[#E5C158] transition font-medium"
+                    >
+                      {user.displayName || user.email}
+                    </button>
                   <button onClick={() => signOut(auth)} title="Sair" className="text-slate-400 hover:text-rose-400 ml-1">
                     <LogOut className="w-3.5 h-3.5" />
                   </button>
@@ -1302,9 +1310,29 @@ export default function App() {
             emailAluno={user?.email || ''}
             isPremium={isPremium}
             onVerificarPremium={() => setShowPremiumModal(true)}
-            onIrParaPerfil={() => setActiveTab('desempenho')}
+            onIrParaPerfil={() => setActiveTab('perfil')}
           />
         )}
+        {activeTab === 'perfil' && (
+          <MeuPerfilConta
+            user={user}
+            isPremium={isPremium}
+            onAtualizarNome={async (novoNome) => {
+              if (auth.currentUser) {
+                await updateProfile(auth.currentUser, { displayName: novoNome });
+              }
+            }}
+            onAbrirCheckout={() => setShowPremiumModal(true)}
+            onIrParaPlano={() => setActiveTab('plano')}
+            onIrParaSuporte={() => setActiveTab('suporte')}
+            onSairConta={() => {
+              signOut(auth);
+              setActiveTab('inicio');
+            }}
+          />
+        )}
+
+
 
 
 
