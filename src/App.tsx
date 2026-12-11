@@ -519,7 +519,6 @@ export default function App() {
               { id: 'simulados', label: 'Simulados' },
               { id: 'pecas', label: 'Peças' },
               { id: 'apostilas', label: 'Apostilas' },
-              { id: 'apostilas', label: 'Apostilas' },
               { id: 'desempenho', label: 'Ranking' },
               ...(isAdmin ? [{ id: 'cupons', label: 'Cupons' }] : []),
             ].map((item) => (
