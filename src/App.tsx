@@ -94,6 +94,8 @@ export default function App() {
 
   const [planoSelecionado, setPlanoSelecionado] = useState<'mensal' | 'anual'>('anual');
   const [cpfAluno, setCpfAluno] = useState('');
+  const [cupomDesconto, setCupomDesconto] = useState('');
+  const [resumoDesconto, setResumoDesconto] = useState<{ cupom: string; valor: number } | null>(null);
   const [pixData, setPixData] = useState<{ encodedImage?: string; payload?: string } | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
@@ -329,11 +331,17 @@ export default function App() {
           email: user.email,
           cpfCnpj: cpfAluno,
           planoId: planoSelecionado,
+          cupom: cupomDesconto.trim().toUpperCase(),
           billingType: 'PIX',
         }),
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || 'Erro ao gerar cobrança no Asaas.');
+      if (data.cupomAplicado) {
+        setResumoDesconto({ cupom: data.cupomAplicado, valor: data.valorCobrado });
+      } else {
+        setResumoDesconto(null);
+      }
       setPixData(data.pix || { payload: data.invoiceUrl });
     } catch (err: any) {
       setCheckoutError(err.message);
@@ -933,7 +941,7 @@ export default function App() {
                     className={`p-3 rounded-xl border text-left ${planoSelecionado === 'mensal' ? 'border-[#E5C158] bg-[#E5C158]/10' : 'border-slate-800 bg-[#0A111F]'}`}
                   >
                     <div className="text-xs text-slate-400">Mensal</div>
-                    <div className="text-lg font-bold">R$ 5,99</div>
+                    <div className="text-lg font-bold">R$ 29,90</div>
                   </button>
                   <button
                     type="button"
@@ -941,7 +949,7 @@ export default function App() {
                     className={`p-3 rounded-xl border text-left ${planoSelecionado === 'anual' ? 'border-[#E5C158] bg-[#E5C158]/10' : 'border-slate-800 bg-[#0A111F]'}`}
                   >
                     <div className="text-xs text-[#E5C158] font-semibold">Anual OAB</div>
-                    <div className="text-lg font-bold">R$ 5,99</div>
+                    <div className="text-lg font-bold">R$ 299,90</div>
                   </button>
                 </div>
 
@@ -953,6 +961,20 @@ export default function App() {
                     onChange={(e) => setCpfAluno(e.target.value)}
                     placeholder="000.000.000-00"
                     className="w-full bg-[#0A111F] border border-slate-700 rounded-lg px-3 py-2.5 text-sm"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300 flex items-center justify-between">
+                    <span>Cupom de Desconto (opcional)</span>
+                    <span className="text-[11px] text-[#E5C158]">Ex: OAB10, APROVA20</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={cupomDesconto}
+                    onChange={(e) => setCupomDesconto(e.target.value.toUpperCase())}
+                    placeholder="DIGITE SEU CUPOM"
+                    className="w-full bg-[#0A111F] border border-slate-700 rounded-lg px-3 py-2.5 text-sm uppercase tracking-wider"
                   />
                 </div>
 
@@ -969,6 +991,11 @@ export default function App() {
               </>
             ) : (
               <div className="text-center space-y-4">
+                {resumoDesconto && (
+                  <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2 text-xs text-emerald-300">
+                    Cupom <strong>{resumoDesconto.cupom}</strong> aplicado! Valor final: <strong>R$ {Number(resumoDesconto.valor).toFixed(2).replace(".", ",")}</strong>
+                  </div>
+                )}
                 {pixData.encodedImage ? (
                   <img src={`data:image/png;base64,${pixData.encodedImage}`} alt="QR Code Pix" className="w-44 h-44 mx-auto rounded-xl bg-white p-2" />
                 ) : (

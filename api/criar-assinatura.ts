@@ -18,8 +18,15 @@ function getAdminDb() {
 }
 
 const PLANOS: Record<string, { nome: string; valor: number }> = {
-  mensal: { nome: 'Aprova Direito Premium - Mensal', valor: 5.99 },
-  anual: { nome: 'Aprova Direito Premium - Anual OAB', valor: 5.99 },
+  mensal: { nome: 'Aprova Direito Premium - Mensal', valor: 29.9 },
+  anual: { nome: 'Aprova Direito Premium - Anual OAB', valor: 299.9 },
+};
+
+// Cupons padrão ativos no código (além dos cadastrados na coleção "cupons" do Firestore)
+const CUPONS_PADRAO: Record<string, { tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }> = {
+  OAB10: { tipo: 'percentual', valor: 10, ativo: true },
+  APROVA20: { tipo: 'percentual', valor: 20, ativo: true },
+  LANCAMENTO: { tipo: 'percentual', valor: 15, ativo: true },
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -28,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const { uid, nome, email, cpfCnpj, planoId } = req.body || {};
+    const { uid, nome, email, cpfCnpj, planoId, cupom } = req.body || {};
     if (!uid || !cpfCnpj) {
       return res.status(400).json({ error: 'UID e CPF são obrigatórios.' });
     }
@@ -54,7 +61,38 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const chavePlano = String(planoId || 'mensal').toLowerCase();
     const plano = PLANOS[chavePlano] || PLANOS.mensal;
 
-    // 1. Buscar ou criar cliente no Asaas
+    // 1. Validar cupom de desconto (se informado)
+    let valorFinal = plano.valor;
+    let cupomAplicado = '';
+
+    if (cupom && String(cupom).trim() !== '') {
+      const codigoCupom = String(cupom).trim().toUpperCase();
+      let dadosCupom: { tipo: string; valor: number; ativo: boolean } | null = null;
+
+      // Primeiro busca no Firestore (coleção "cupons", documento = código em maiúsculas)
+      const cupomSnap = await adminDb.collection('cupons').doc(codigoCupom).get();
+      if (cupomSnap.exists) {
+        dadosCupom = cupomSnap.data() as any;
+      } else if (CUPONS_PADRAO[codigoCupom]) {
+        dadosCupom = CUPONS_PADRAO[codigoCupom];
+      }
+
+      if (!dadosCupom || dadosCupom.ativo === false) {
+        return res.status(400).json({ error: `Cupom "${codigoCupom}" inválido ou expirado.` });
+      }
+
+      if (dadosCupom.tipo === 'percentual') {
+        valorFinal = plano.valor * (1 - Number(dadosCupom.valor) / 100);
+      } else if (dadosCupom.tipo === 'fixo') {
+        valorFinal = plano.valor - Number(dadosCupom.valor);
+      }
+
+      // Garante valor mínimo de R$ 5,00 exigido pelo Pix do Asaas em produção
+      valorFinal = Math.max(5.0, Number(valorFinal.toFixed(2)));
+      cupomAplicado = codigoCupom;
+    }
+
+    // 2. Buscar ou criar cliente no Asaas
     let customerId = '';
     const searchResp = await fetch(`${baseUrl}/customers?cpfCnpj=${cpfLimpo}`, { headers });
     const searchData = await searchResp.json();
@@ -80,17 +118,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       customerId = createCustData.id;
     }
 
-    // 2. Criar cobrança Pix no Asaas
+    // 3. Criar cobrança Pix no Asaas com o valor já descontado
     const vencimento = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const descricao = cupomAplicado
+      ? `${plano.nome} (Cupom: ${cupomAplicado})`
+      : plano.nome;
+
     const paymentResp = await fetch(`${baseUrl}/payments`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         customer: customerId,
         billingType: 'PIX',
-        value: plano.valor,
+        value: valorFinal,
         dueDate: vencimento,
-        description: plano.nome,
+        description: descricao,
         externalReference: `${uid}:${chavePlano}`,
       }),
     });
@@ -100,18 +142,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: msg });
     }
 
-    // 3. Obter QR Code e Pix Copia e Cola
+    // 4. Obter QR Code e Pix Copia e Cola
     const qrResp = await fetch(`${baseUrl}/payments/${paymentData.id}/pixQrCode`, { headers });
     const qrData = await qrResp.json();
 
-    // 4. Registrar cobrança pendente no Firestore
+    // 5. Registrar cobrança pendente no Firestore
     await adminDb.collection('pagamentos').doc(paymentData.id).set(
       {
         uid,
         paymentId: paymentData.id,
         customerId,
         planoId: chavePlano,
-        valor: plano.valor,
+        valorOriginal: plano.valor,
+        valor: valorFinal,
+        cupom: cupomAplicado || null,
         status: paymentData.status || 'PENDING',
         createdAt: new Date().toISOString(),
       },
@@ -121,6 +165,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       paymentId: paymentData.id,
       invoiceUrl: paymentData.invoiceUrl,
+      valorCobrado: valorFinal,
+      cupomAplicado,
       pix: {
         encodedImage: qrData?.encodedImage || '',
         payload: qrData?.payload || paymentData.invoiceUrl || '',
