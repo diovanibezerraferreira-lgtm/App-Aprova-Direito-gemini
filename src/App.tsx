@@ -1530,6 +1530,20 @@ export default function App() {
                     atualizadoEm: new Date().toISOString(),
                   });
                 }
+                if (liberar) {
+                  const uDoc = snap.docs[0].data() || {};
+                  fetch("/api/notificar", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      tipo: "premium_ativado",
+                      nome: uDoc.nome || uDoc.displayName || emailAlvo.split("@")[0],
+                      email: emailAlvo,
+                      telefone: uDoc.whatsapp || uDoc.telefone || "",
+                      plano: `Acesso Liberado (${planoDias} dias)`,
+                    }),
+                  }).catch(() => {});
+                }
                 return {
                   ok: true,
                   msg: liberar
@@ -1540,9 +1554,17 @@ export default function App() {
                 return { ok: false, msg: `Erro ao atualizar no Firestore: ${err?.message || err}` };
               }
             }}
-            onAtualizarNome={async (novoNome) => {
+            onAtualizarNome={async (novoNome, extraPrefs) => {
               if (auth.currentUser) {
                 await updateProfile(auth.currentUser, { displayName: novoNome });
+                if (extraPrefs && auth.currentUser) {
+                  await setDoc(doc(db, "users", auth.currentUser.uid), {
+                    nome: novoNome,
+                    whatsapp: extraPrefs.whatsapp || "",
+                    aceitaWhatsapp: Boolean(extraPrefs.aceitaWhatsapp),
+                    aceitaEmail: extraPrefs.aceitaEmail !== false,
+                  }, { merge: true });
+                }
               }
             }}
             onAbrirCheckout={() => setShowPremiumModal(true)}

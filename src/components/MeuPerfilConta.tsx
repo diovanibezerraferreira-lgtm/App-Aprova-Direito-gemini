@@ -16,7 +16,7 @@ interface MeuPerfilContaProps {
   isPremium: boolean;
   isAdmin?: boolean;
   onGerenciarPremiumAluno?: (email: string, liberar: boolean, planoDias: number) => Promise<{ ok: boolean; msg: string }>;
-  onAtualizarNome: (novoNome: string) => Promise<void> | void;
+  onAtualizarNome: (novoNome: string, extraPrefs?: { whatsapp?: string; aceitaWhatsapp?: boolean; aceitaEmail?: boolean }) => Promise<void> | void;
   onAbrirCheckout: () => void;
   onIrParaPlano: () => void;
   onIrParaSuporte: () => void;

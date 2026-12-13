@@ -32,7 +32,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const { event, payment } = req.body || {};
     if (!event || !payment?.id) {
-      return res.status(200).json({ received: true });
+      // Disparar E-mail e WhatsApp de confirmação Premium
+        try {
+          const userSnap = await adminDb.collection("users").doc(uid).get();
+          const uData = userSnap.exists ? userSnap.data() || {} : {};
+          const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://aprovadireito.vercel.app";
+          await fetch(`${baseUrl}/api/notificar`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tipo: "premium_ativado",
+              nome: uData.nome || uData.displayName || "Estudante",
+              email: uData.email,
+              telefone: uData.whatsapp || uData.telefone,
+              plano: planoId === "anual" ? "Plano Anual" : "Plano Mensal",
+            }),
+          });
+        } catch (notifErr) {
+          console.error("Aviso ao enviar notificação pós-pagamento:", notifErr);
+        }
+
+        return res.status(200).json({ received: true });
     }
 
     const adminDb = getAdminDb();
