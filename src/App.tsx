@@ -1,3 +1,5 @@
+import { PainelTrilhasCarreira } from "./components/PainelTrilhasCarreira";
+import { TRILHAS_CARREIRA, type TrilhaCarreira } from "./data/trilhasCarreira";
 import { BotaoInstalarApp } from "./components/BotaoInstalarApp";
 import { RodapeLegalLGPD, ModalDocumentosLegais, VERSAO_TERMOS } from "./components/DocumentosLegais";
 import { MeuPerfilConta } from './components/MeuPerfilConta';
@@ -71,6 +73,8 @@ const LIMITE_DIARIO_GRATUITO = 10;
 const ADMIN_EMAILS = ["diovanibezerraferreira@gmail.com"];
 
 export default function App() {
+  const [trilhaCarreiraId, setTrilhaCarreiraId] = useState<string>(() => localStorage.getItem("aprova_trilha_id") || "oab");
+  const trilhaAtual = TRILHAS_CARREIRA.find((t) => t.id === trilhaCarreiraId) || TRILHAS_CARREIRA[0];
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -85,7 +89,7 @@ export default function App() {
   const [modalLegalAuth, setModalLegalAuth] = useState<"termos" | "privacidade" | null>(null);
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'plano' | 'cupons' | 'suporte' | 'perfil'>('inicio');
+  const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'carreiras' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'plano' | 'cupons' | 'suporte' | 'perfil'>('inicio');
   const [listaCupons, setListaCupons] = useState<Array<{ id: string; tipo: 'percentual' | 'fixo'; valor: number; ativo: boolean }>>([]);
   const [novoCupomCodigo, setNovoCupomCodigo] = useState('');
   const [novoCupomTipo, setNovoCupomTipo] = useState<'percentual' | 'fixo'>('percentual');
@@ -532,6 +536,7 @@ export default function App() {
           enunciado: questaoAtual.enunciado,
           alternativas: questaoAtual.alternativas,
           correta: questaoAtual.correta,
+          contextoCarreira: trilhaAtual.instrucaoTutorIA,
           respostaUsuario: typeof selectedOption !== "undefined" ? selectedOption : undefined,
         }),
       });
@@ -1112,6 +1117,24 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === "carreiras" && (
+          <PainelTrilhasCarreira
+            trilhaAtivaId={trilhaCarreiraId}
+            onSelecionarTrilha={(t: TrilhaCarreira) => {
+              setTrilhaCarreiraId(t.id);
+              localStorage.setItem("aprova_trilha_id", t.id);
+            }}
+            onPraticarDisciplina={(disc: string) => {
+              setDisciplinaFiltro(disc);
+              setActiveTab("questoes");
+            }}
+            onIniciarSimuladoTrilha={(t: TrilhaCarreira) => {
+              setTrilhaCarreiraId(t.id);
+              localStorage.setItem("aprova_trilha_id", t.id);
+              setActiveTab("simulados");
+            }}
+          />
+        )}
         {activeTab === 'oab' && (
           <CentralOAB
             onIrParaQuestoes={(disc) => {

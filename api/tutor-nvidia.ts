@@ -33,7 +33,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Método não permitido' });
   }
 
-  const { enunciado, alternativas, correta, respostaUsuario, perguntaAluno } = req.body || {};
+  const { enunciado, alternativas, correta, respostaUsuario, perguntaAluno, contextoCarreira } = req.body || {};
   const nvidiaKey = process.env.NVIDIA_API_KEY?.trim();
   const groqKey = process.env.GROQ_API_KEY?.trim();
 
