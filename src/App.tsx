@@ -71,6 +71,7 @@ const LIMITE_DIARIO_GRATUITO = 10;
 const ADMIN_EMAILS = ["diovanibezerraferreira@gmail.com"];
 
 export default function App() {
+  const [somenteDisciplinasTrilha, setSomenteDisciplinasTrilha] = useState<boolean>(true);
   const [trilhaCarreiraId, setTrilhaCarreiraId] = useState<string>(() => localStorage.getItem("aprova_trilha_id") || "oab");
   const trilhaAtual = TRILHAS_CARREIRA.find((t) => t.id === trilhaCarreiraId) || TRILHAS_CARREIRA[0];
   const [user, setUser] = useState<FirebaseUser | null>(null);
@@ -312,8 +313,18 @@ export default function App() {
     return Object.entries(mapa).sort((a, b) => b[1] - a[1]);
   }, [questoes, disciplinaFiltro]);
 
+  const disciplinasDaTrilha = useMemo(
+    () => new Set(trilhaAtual.disciplinas.map((d) => d.nome.toLowerCase())),
+    [trilhaAtual]
+  );
+
   const questoesFiltradas = useMemo(() => {
     return questoes.filter((q) => {
+      if (somenteDisciplinasTrilha && trilhaCarreiraId !== "oab") {
+        const discQ = (q.disciplina || "").toLowerCase();
+        const pertence = Array.from(disciplinasDaTrilha).some((d) => discQ.includes(d) || d.includes(discQ));
+        if (!pertence) return false;
+      }
       if (disciplinaFiltro !== 'Todas' && q.disciplina !== disciplinaFiltro) return false;
       if (temaFiltro !== 'Todos' && q.tema !== temaFiltro) return false;
       if (dificuldadeFiltro !== 'Todas' && q.dificuldade !== dificuldadeFiltro) return false;
@@ -662,6 +673,65 @@ export default function App() {
         </div>
       </header>
 
+      {/* Barra Global de Direcionamento por Concurso */}
+      <div className="bg-[#0E182D] border-b border-[#D6AD53]/25 px-4 py-2.5">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="px-2 py-0.5 rounded bg-[#D6AD53]/20 text-[#D6AD53] font-bold">
+              FOCO DO ESTUDO
+            </span>
+            <span className="text-slate-200 font-semibold">
+              {trilhaAtual.nome}
+            </span>
+            <span className="hidden sm:inline text-slate-400">
+              • Bancas: {trilhaAtual.bancas.join(", ")}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Selecionar concurso foco"
+              value={trilhaCarreiraId}
+              onChange={(e) => {
+                const novoId = e.target.value;
+                if (!isPremium && novoId !== "oab") {
+                  setCheckoutError("");
+                  setShowPremiumModal(true);
+                  return;
+                }
+                setTrilhaCarreiraId(novoId);
+                localStorage.setItem("aprova_trilha_id", novoId);
+              }}
+              className="rounded-lg bg-[#0A111F] border border-[#D6AD53]/40 px-2.5 py-1 text-xs text-white font-medium focus:outline-none focus:border-[#D6AD53]"
+            >
+              {TRILHAS_CARREIRA.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nome} {!isPremium && t.id !== "oab" ? "(PRO)" : ""}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("carreiras")}
+              className="px-2.5 py-1 rounded-lg bg-[#17294D] hover:bg-[#1F3766] text-[#D6AD53] text-xs font-semibold transition"
+            >
+              Ver Edital & Peças
+            </button>
+            {trilhaCarreiraId !== "oab" && (
+              <button
+                type="button"
+                onClick={() => setSomenteDisciplinasTrilha((v) => !v)}
+                className="px-2.5 py-1 rounded-lg bg-[#0A111F] border border-white/15 text-[11px] text-slate-300 hover:text-white transition"
+              >
+                {somenteDisciplinasTrilha ? "Filtro: Matérias do Edital" : "Filtro: Todas as 21"}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+
       <main className="max-w-7xl mx-auto px-4 py-8">
         {activeTab === 'inicio' && (
           <section className="rounded-2xl border border-slate-800 bg-gradient-to-br from-[#0E182D] via-[#0A111F] to-[#132240] p-8 sm:p-14 space-y-6">
@@ -674,7 +744,7 @@ export default function App() {
             </h1>
 
             <p className="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-              Resolva questões comentadas e auditadas nas 21 disciplinas da OAB, filtre por tema e dificuldade, pratique em simulados cronometrados e acompanhe sua colocação no Ranking Nacional.
+              Preparação direcionada para {trilhaAtual.nome} ({trilhaAtual.bancas.join(", ")}). Resolva questões filtradas para o seu edital, treine peças práticas com correção por IA e acompanhe seu desempenho.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
