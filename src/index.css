@@ -171,3 +171,63 @@ html, body, #root {
     padding-top: 12px !important;
   }
 }
+
+/* Correção definitiva de altura interna do Header no Mobile */
+@media (max-width: 768px) {
+  header,
+  header > div,
+  header > div > div {
+    height: auto !important;
+    min-height: unset !important;
+    max-height: none !important;
+  }
+
+  header > div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  /* Linha 1: Logotipo completo */
+  header > div > div:first-child {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: 100% !important;
+  }
+
+  /* Linha 2: Botões Assinar Premium + Usuário */
+  header > div > div:last-child {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  /* Linha 3: Barra de navegação deslizante com fundo sólido e empurrando o conteúdo para baixo */
+  header nav {
+    position: relative !important;
+    order: 30 !important;
+    width: 100% !important;
+    background-color: #0A111F !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding: 10px 2px 6px 2px !important;
+    margin-bottom: 4px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+
+  main,
+  #root > div > div:not(header) {
+    position: relative !important;
+    clear: both !important;
+    padding-top: 14px !important;
+  }
+}
