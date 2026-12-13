@@ -35,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const { uid, nome, email, cpfCnpj, planoId, cupom } = req.body || {};
+    const { uid, nome, email, cpfCnpj, planoId, cupom, telefone } = req.body || {};
     if (!uid || !cpfCnpj) {
       return res.status(400).json({ error: 'UID e CPF são obrigatórios.' });
     }
@@ -108,6 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           name: nome || 'Aluno Aprova Direito',
           email: email || undefined,
           cpfCnpj: cpfLimpo,
+          ...(telefone ? { mobilePhone: String(telefone).replace(/\D/g, "") } : {}),
           externalReference: uid,
         }),
       });

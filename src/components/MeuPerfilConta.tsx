@@ -9,6 +9,10 @@ import {
   HelpCircle,
   Save,
   CheckCircle2,
+  Mail,
+  MessageCircle,
+  Gift,
+  RefreshCw,
 } from 'lucide-react';
 
 interface MeuPerfilContaProps {
@@ -16,6 +20,7 @@ interface MeuPerfilContaProps {
   isPremium: boolean;
   isAdmin?: boolean;
   onGerenciarPremiumAluno?: (email: string, liberar: boolean, planoDias: number) => Promise<{ ok: boolean; msg: string }>;
+  onListarAlunosGratuitos?: () => Promise<Array<{ uid: string; nome: string; email: string; whatsapp?: string; createdAt?: string }>>;
   onAtualizarNome: (novoNome: string, extraPrefs?: { whatsapp?: string; aceitaWhatsapp?: boolean; aceitaEmail?: boolean }) => Promise<void> | void;
   onAbrirCheckout: () => void;
   onIrParaPlano: () => void;
@@ -47,6 +52,7 @@ export const MeuPerfilConta: React.FC<MeuPerfilContaProps> = ({
   isPremium,
   isAdmin = false,
   onGerenciarPremiumAluno,
+  onListarAlunosGratuitos,
   onAtualizarNome,
   onAbrirCheckout,
   onIrParaPlano,
@@ -55,6 +61,69 @@ export const MeuPerfilConta: React.FC<MeuPerfilContaProps> = ({
 }) => {
   const [emailAlunoAdmin, setEmailAlunoAdmin] = useState("");
   const [diasPlanoAdmin, setDiasPlanoAdmin] = useState<number>(365);
+  const [alunosGratuitos, setAlunosGratuitos] = useState<Array<{ uid: string; nome: string; email: string; whatsapp?: string; createdAt?: string }>>([]);
+  const [carregandoAlunos, setCarregandoAlunos] = useState(false);
+  const [cupomCampanha, setCupomCampanha] = useState("APROVA20");
+  const [enviandoCupomEmail, setEnviandoCupomEmail] = useState<string | null>(null);
+  const [avisoCampanha, setAvisoCampanha] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const CUPONS_INFO: Record<string, string> = {
+    APROVA20: "20% de desconto",
+    OAB10: "10% de desconto",
+    LANCAMENTO: "15% de desconto",
+    TESTE50: "50% de desconto",
+  };
+
+  const carregarListaGratuitos = async () => {
+    if (!onListarAlunosGratuitos) return;
+    setCarregandoAlunos(true);
+    try {
+      const lista = await onListarAlunosGratuitos();
+      setAlunosGratuitos(lista);
+    } finally {
+      setCarregandoAlunos(false);
+    }
+  };
+
+  const enviarEmailCupom = async (aluno: { nome: string; email: string }) => {
+    setEnviandoCupomEmail(aluno.email);
+    setAvisoCampanha(null);
+    try {
+      const resp = await fetch("/api/notificar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tipo: "recuperacao_cupom",
+          nome: aluno.nome || aluno.email.split("@")[0],
+          email: aluno.email,
+          cupom: cupomCampanha,
+          desconto: CUPONS_INFO[cupomCampanha] || "20% de desconto",
+        }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        setAvisoCampanha({ ok: true, msg: `E-mail com cupom ${cupomCampanha} enviado para ${aluno.email}!` });
+      } else {
+        setAvisoCampanha({ ok: false, msg: data.motivo || "Não foi possível enviar o e-mail." });
+      }
+    } catch {
+      setAvisoCampanha({ ok: false, msg: "Erro de conexão ao disparar e-mail." });
+    } finally {
+      setEnviandoCupomEmail(null);
+    }
+  };
+
+  const abrirWhatsAppCupom = (aluno: { nome: string; whatsapp?: string }) => {
+    const foneLimpo = (aluno.whatsapp || "").replace(/\D/g, "");
+    const foneFinal = foneLimpo.startsWith("55") ? foneLimpo : `55${foneLimpo}`;
+    const primeiroNome = (aluno.nome || "Doutor(a)").split(" ")[0];
+    const descTexto = CUPONS_INFO[cupomCampanha] || "20% de desconto";
+    const texto = `Olá, ${primeiroNome}! Tudo bem? Aqui é da equipe *Aprova Direito* ⚖️\n\nVimos que você criou sua conta gratuita na plataforma e liberamos um *presente exclusivo* para acelerar sua aprovação: use o cupom *${cupomCampanha}* e ganhe *${descTexto}* na assinatura Premium!\n\nAcesse agora e ative seu desconto: https://app-aprova-gemini.vercel.app`;
+    const url = foneLimpo
+      ? `https://wa.me/${foneFinal}?text=${encodeURIComponent(texto)}`
+      : `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
   const [statusAdminMsg, setStatusAdminMsg] = useState<{ ok: boolean; msg: string } | null>(null);
   const [processandoAdmin, setProcessandoAdmin] = useState(false);
   const nomeInicial =
@@ -517,6 +586,107 @@ export const MeuPerfilConta: React.FC<MeuPerfilContaProps> = ({
               }`}
             >
               {statusAdminMsg.msg}
+            </div>
+          )}
+        </div>
+      )}
+
+
+      {isAdmin && (
+        <div className="bg-gradient-to-br from-[#101D38] to-[#0A111F] border border-[#E5C158]/40 rounded-2xl p-5 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5C158] flex items-center gap-1.5">
+                <Gift className="w-3.5 h-3.5" />
+                <span>Recuperação de Alunos (Custo Zero)</span>
+              </span>
+              <h3 className="text-base font-bold text-white mt-0.5">
+                Convidar Cadastrados Não Pagantes com Cupom
+              </h3>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select
+                value={cupomCampanha}
+                onChange={(e) => setCupomCampanha(e.target.value)}
+                className="rounded-xl bg-[#0A111F] border border-[#E5C158]/50 px-3 py-2 text-xs font-bold text-[#E5C158] focus:outline-none"
+              >
+                <option value="APROVA20">Cupom APROVA20 (20% OFF)</option>
+                <option value="OAB10">Cupom OAB10 (10% OFF)</option>
+                <option value="LANCAMENTO">Cupom LANCAMENTO (15% OFF)</option>
+                <option value="TESTE50">Cupom TESTE50 (50% OFF)</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={carregarListaGratuitos}
+                disabled={carregandoAlunos}
+                className="px-3 py-2 rounded-xl bg-[#E5C158] hover:bg-[#d4b047] text-[#0A111F] text-xs font-bold inline-flex items-center gap-1.5 transition"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${carregandoAlunos ? "animate-spin" : ""}`} />
+                <span>{carregandoAlunos ? "Buscando..." : "Listar Alunos"}</span>
+              </button>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-300">
+            Clique em <strong>Listar Alunos</strong> para carregar quem se cadastrou no app mas ainda está no plano gratuito. Dispare o e-mail com cupom pelo Resend ou chame direto no WhatsApp com a mensagem pronta.
+          </p>
+
+          {avisoCampanha && (
+            <div
+              className={`p-3 rounded-xl text-xs font-medium border ${
+                avisoCampanha.ok
+                  ? "bg-emerald-950/50 border-emerald-500/40 text-emerald-300"
+                  : "bg-rose-950/50 border-rose-500/40 text-rose-300"
+              }`}
+            >
+              {avisoCampanha.msg}
+            </div>
+          )}
+
+          {alunosGratuitos.length > 0 ? (
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {alunosGratuitos.map((aluno) => (
+                <div
+                  key={aluno.uid}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#0A111F]/90 border border-slate-800"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white truncate">
+                      {aluno.nome || "Aluno sem nome"}
+                    </p>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {aluno.email} {aluno.whatsapp ? `• 📱 ${aluno.whatsapp}` : "• Sem WhatsApp cadastrado"}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={enviandoCupomEmail === aluno.email}
+                      onClick={() => enviarEmailCupom(aluno)}
+                      className="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-[11px] font-bold inline-flex items-center gap-1.5 transition"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>{enviandoCupomEmail === aluno.email ? "Enviando..." : "E-mail + Cupom"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => abrirWhatsAppCupom(aluno)}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1.5 transition"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-4 text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
+              Nenhum aluno gratuito carregado ainda. Clique em <strong>Listar Alunos</strong> acima.
             </div>
           )}
         </div>
