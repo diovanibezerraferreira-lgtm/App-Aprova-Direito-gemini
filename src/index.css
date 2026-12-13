@@ -64,3 +64,47 @@ html, body, #root {
     line-height: 1.5 !important;
   }
 }
+
+/* Correção definitiva do Cabeçalho e Menu Mobile */
+@media (max-width: 768px) {
+  header, header > div {
+    width: 100% !important;
+    max-width: 100vw !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  header {
+    padding: 10px 12px !important;
+  }
+
+  /* Evitar que o nome do usuário e botões à direita cortem para fora da tela */
+  header button {
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Barra de abas deslizante completa no mobile */
+  header nav {
+    order: 10 !important;
+    flex-basis: 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding: 8px 2px 4px 2px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  header nav button {
+    max-width: none !important;
+    flex-shrink: 0 !important;
+    font-size: 12px !important;
+    padding: 6px 11px !important;
+  }
+}
