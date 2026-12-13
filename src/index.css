@@ -108,3 +108,66 @@ html, body, #root {
     padding: 6px 11px !important;
   }
 }
+
+/* Correção definitiva de altura do Header e Logotipo no Mobile */
+@media (max-width: 768px) {
+  header {
+    position: sticky !important;
+    top: 0;
+    z-index: 50;
+    height: auto !important;
+    min-height: unset !important;
+    max-height: none !important;
+    background-color: #0A111F !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px 14px 8px 14px !important;
+  }
+
+  /* Linha 1: Logotipo completo sem cortar "APROVA DIREITO" */
+  header > div:first-child,
+  header > div > div:first-child {
+    width: auto !important;
+    max-width: 100% !important;
+    flex-wrap: nowrap !important;
+    overflow: visible !important;
+  }
+
+  /* Linha 2: Botões Assinar Premium + Usuário bem alinhados */
+  header > div:last-of-type {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  header button {
+    max-width: none !important;
+    white-space: nowrap !important;
+  }
+
+  /* Linha 3: Barra de abas deslizante com espaço livre abaixo */
+  header nav {
+    order: 20 !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding: 8px 0 4px 0 !important;
+    margin-top: 2px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+  }
+
+  /* Garantir que o conteúdo da página nunca suba por cima do menu */
+  main {
+    position: relative !important;
+    z-index: 1 !important;
+    margin-top: 8px !important;
+    padding-top: 12px !important;
+  }
+}
