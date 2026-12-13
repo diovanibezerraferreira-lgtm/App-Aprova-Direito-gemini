@@ -245,7 +245,7 @@ export default function App() {
             enunciado: data.enunciado || '',
             alternativas: data.alternativas || [],
             correta: typeof data.correta === 'number' ? data.correta : 0,
-            fundamentacao: data.fundamentacao || '',
+            fundamentacao: data.fundamentacao || data.explicacao || '',
           };
         });
       } catch {}
@@ -507,6 +507,19 @@ export default function App() {
   };
 
   
+  
+  useEffect(() => {
+    setExplicacaoNvidia("");
+    if (
+      questaoAtual &&
+      typeof selectedOption !== "undefined" &&
+      selectedOption !== null &&
+      !(questaoAtual.fundamentacao || "").trim()
+    ) {
+      consultarTutorNvidia();
+    }
+  }, [questaoAtual?.id, selectedOption]);
+
   const consultarTutorNvidia = async () => {
     if (!questaoAtual || carregandoNvidia) return;
     setCarregandoNvidia(true);
@@ -526,7 +539,7 @@ export default function App() {
       if (!resp.ok) throw new Error(data.error || "Erro ao consultar IA");
       setExplicacaoNvidia(data.resposta || "Sem resposta no momento.");
     } catch (e: any) {
-      setExplicacaoNvidia("⚠️ Não foi possível gerar a análise agora. Tente novamente em instantes.");
+      setExplicacaoNvidia("⚠️ " + (e?.message || "Não foi possível gerar a análise agora. Verifique NVIDIA_API_KEY na Vercel."));
     } finally {
       setCarregandoNvidia(false);
     }
