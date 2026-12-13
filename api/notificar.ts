@@ -24,20 +24,20 @@ function montarConteudo(dados: NotificacaoPayload) {
     case 'boas_vindas':
       return {
         assunto: 'Bem-vindo(a) ao Aprova Direito — Sua aprovação começa hoje!',
-        textoWhats: `Olá, *${primeiroNome}*! ⚖️\n\nSeja bem-vindo(a) ao *Aprova Direito*!\nSua conta já está ativa com acesso às questões comentadas, trilhas de carreira e simulados.\n\nAcesse: https://aprovadireito.vercel.app`,
+        textoWhats: `Olá, *${primeiroNome}*! ⚖️\n\nSeja bem-vindo(a) ao *Aprova Direito*!\nSua conta já está ativa com acesso às questões comentadas, trilhas de carreira e simulados.\n\nAcesse: https://app-aprova-gemini.vercel.app`,
         htmlEmail: `
           <div style="font-family:Arial,sans-serif;background:#0A111F;color:#F8FAFC;padding:28px;border-radius:14px;max-width:560px;margin:auto;">
             <h2 style="color:#E5C158;margin-top:0;">APROVA DIREITO ⚖️</h2>
             <p>Olá, <strong>${primeiroNome}</strong>!</p>
             <p>Sua conta foi criada com sucesso. Você já pode resolver questões comentadas, configurar seu plano de estudos e escolher sua trilha de carreira jurídica.</p>
-            <a href="https://aprovadireito.vercel.app" style="display:inline-block;margin-top:14px;background:#E5C158;color:#0A111F;font-weight:bold;padding:12px 22px;border-radius:8px;text-decoration:none;">Acessar Plataforma</a>
+            <a href="https://app-aprova-gemini.vercel.app" style="display:inline-block;margin-top:14px;background:#E5C158;color:#0A111F;font-weight:bold;padding:12px 22px;border-radius:8px;text-decoration:none;">Acessar Plataforma</a>
           </div>`,
       };
 
     case 'premium_ativado':
       return {
         assunto: '👑 Acesso Premium Liberado — Aprova Direito',
-        textoWhats: `Parabéns, *${primeiroNome}*! 👑\n\nSeu *Acesso Premium* no *Aprova Direito* (${dados.plano || 'Plano Completo'}) foi ativado!\n\n✅ Questões ilimitadas\n✅ Todas as 6 Trilhas de Carreira\n✅ 42 Peças e Sentenças com Correção por IA\n✅ 40 Simulados e 31 Apostilas\n\nBons estudos: https://aprovadireito.vercel.app`,
+        textoWhats: `Parabéns, *${primeiroNome}*! 👑\n\nSeu *Acesso Premium* no *Aprova Direito* (${dados.plano || 'Plano Completo'}) foi ativado!\n\n✅ Questões ilimitadas\n✅ Todas as 6 Trilhas de Carreira\n✅ 42 Peças e Sentenças com Correção por IA\n✅ 40 Simulados e 31 Apostilas\n\nBons estudos: https://app-aprova-gemini.vercel.app`,
         htmlEmail: `
           <div style="font-family:Arial,sans-serif;background:#0A111F;color:#F8FAFC;padding:28px;border-radius:14px;max-width:560px;margin:auto;">
             <h2 style="color:#E5C158;margin-top:0;">👑 ACESSO PREMIUM ATIVADO</h2>
@@ -48,7 +48,7 @@ function montarConteudo(dados: NotificacaoPayload) {
               <li>Todas as 6 Trilhas de Carreiras Jurídicas e OAB</li>
               <li>42 Peças Processuais e 31 Apostilas completas</li>
             </ul>
-            <a href="https://aprovadireito.vercel.app" style="display:inline-block;margin-top:14px;background:#E5C158;color:#0A111F;font-weight:bold;padding:12px 22px;border-radius:8px;text-decoration:none;">Começar a Estudar Agora</a>
+            <a href="https://app-aprova-gemini.vercel.app" style="display:inline-block;margin-top:14px;background:#E5C158;color:#0A111F;font-weight:bold;padding:12px 22px;border-radius:8px;text-decoration:none;">Começar a Estudar Agora</a>
           </div>`,
       };
 
@@ -67,7 +67,7 @@ function montarConteudo(dados: NotificacaoPayload) {
     default:
       return {
         assunto: 'Hora da sua meta diária — Aprova Direito',
-        textoWhats: `Olá, *${primeiroNome}*! 📚\n\nNão perca o ritmo hoje! Sua meta diária de questões no *Aprova Direito* está te esperando.\n\nAcesse: https://aprovadireito.vercel.app`,
+        textoWhats: `Olá, *${primeiroNome}*! 📚\n\nNão perca o ritmo hoje! Sua meta diária de questões no *Aprova Direito* está te esperando.\n\nAcesse: https://app-aprova-gemini.vercel.app`,
         htmlEmail: `<div style="font-family:Arial,sans-serif;background:#0A111F;color:#F8FAFC;padding:28px;border-radius:14px;"><h2 style="color:#E5C158;">Sua meta diária de estudos ⚖️</h2><p>Olá, ${primeiroNome}! Reserve 20 minutos hoje para resolver suas questões no Aprova Direito.</p></div>`,
       };
   }

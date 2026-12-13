@@ -36,7 +36,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         try {
           const userSnap = await adminDb.collection("users").doc(uid).get();
           const uData = userSnap.exists ? userSnap.data() || {} : {};
-          const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://aprovadireito.vercel.app";
+          const baseUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://app-aprova-gemini.vercel.app";
           await fetch(`${baseUrl}/api/notificar`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
