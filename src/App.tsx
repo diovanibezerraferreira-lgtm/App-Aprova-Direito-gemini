@@ -1508,7 +1508,24 @@ export default function App() {
             user={user}
             isPremium={isPremium}
             isAdmin={isAdmin}
-            onGerenciarPremiumAluno={async (emailAlvo: string, liberar: boolean, planoDias: number) => {
+            onListarAlunosGratuitos={async () => {
+                const snap = await getDocs(collection(db, "users"));
+                const lista: Array<{ uid: string; nome: string; email: string; whatsapp?: string; createdAt?: string }> = [];
+                snap.forEach((docSnap) => {
+                  const d = docSnap.data() || {};
+                  if (!d.isPremium && d.email) {
+                    lista.push({
+                      uid: docSnap.id,
+                      nome: d.nome || d.displayName || "",
+                      email: d.email,
+                      whatsapp: d.whatsapp || d.telefone || "",
+                      createdAt: d.createdAt || "",
+                    });
+                  }
+                });
+                return lista;
+              }}
+              onGerenciarPremiumAluno={async (emailAlvo: string, liberar: boolean, planoDias: number) => {
               if (!isAdmin) return { ok: false, msg: "Acesso negado." };
               try {
                 const q = query(collection(db, "users"), where("email", "==", emailAlvo));
