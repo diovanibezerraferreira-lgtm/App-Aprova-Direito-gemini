@@ -14,6 +14,8 @@ import {
 interface MeuPerfilContaProps {
   user: any;
   isPremium: boolean;
+  isAdmin?: boolean;
+  onGerenciarPremiumAluno?: (email: string, liberar: boolean, planoDias: number) => Promise<{ ok: boolean; msg: string }>;
   onAtualizarNome: (novoNome: string) => Promise<void> | void;
   onAbrirCheckout: () => void;
   onIrParaPlano: () => void;
@@ -43,12 +45,18 @@ function formatarDataPtBR(dateStr?: string): string {
 export const MeuPerfilConta: React.FC<MeuPerfilContaProps> = ({
   user,
   isPremium,
+  isAdmin = false,
+  onGerenciarPremiumAluno,
   onAtualizarNome,
   onAbrirCheckout,
   onIrParaPlano,
   onIrParaSuporte,
   onSairConta,
 }) => {
+  const [emailAlunoAdmin, setEmailAlunoAdmin] = useState("");
+  const [diasPlanoAdmin, setDiasPlanoAdmin] = useState<number>(365);
+  const [statusAdminMsg, setStatusAdminMsg] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [processandoAdmin, setProcessandoAdmin] = useState(false);
   const nomeInicial =
     user?.displayName || user?.email?.split('@')[0] || 'Estudante OAB';
   const emailUsuario = user?.email || 'estudante@aprovadireito.com.br';
@@ -422,6 +430,98 @@ export const MeuPerfilConta: React.FC<MeuPerfilContaProps> = ({
           </div>
         </form>
       </div>
+
+      {isAdmin && onGerenciarPremiumAluno && (
+        <div className="bg-gradient-to-br from-[#17294D] to-[#0A111F] border border-[#E5C158]/50 rounded-2xl p-5 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5C158]">
+                Área Restrita do Administrador
+              </span>
+              <h3 className="text-base font-bold text-white">
+                Liberar ou Revogar Acesso Premium Manualmente
+              </h3>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-[#E5C158]/20 text-[#E5C158] text-xs font-bold">
+              Admin Ativo
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-300">
+            Informe o e-mail de cadastro do aluno no app para ativar ou remover o Plano Premium imediatamente no banco de dados.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input
+              type="email"
+              value={emailAlunoAdmin}
+              onChange={(e) => setEmailAlunoAdmin(e.target.value)}
+              placeholder="E-mail do aluno (ex: aluno@gmail.com)"
+              className="md:col-span-2 rounded-xl bg-[#0A111F] border border-slate-700 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#E5C158]"
+            />
+            <select
+              value={diasPlanoAdmin}
+              onChange={(e) => setDiasPlanoAdmin(Number(e.target.value))}
+              className="rounded-xl bg-[#0A111F] border border-slate-700 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#E5C158]"
+            >
+              <option value={30}>Mensal (30 dias)</option>
+              <option value={365}>Anual (365 dias)</option>
+              <option value={3650}>Vitalício (10 anos)</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              disabled={processandoAdmin}
+              onClick={async () => {
+                if (!emailAlunoAdmin.trim()) {
+                  setStatusAdminMsg({ ok: false, msg: "Digite o e-mail do aluno primeiro." });
+                  return;
+                }
+                setProcessandoAdmin(true);
+                const res = await onGerenciarPremiumAluno(emailAlunoAdmin.trim().toLowerCase(), true, diasPlanoAdmin);
+                setStatusAdminMsg(res);
+                setProcessandoAdmin(false);
+              }}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold transition"
+            >
+              {processandoAdmin ? "Processando..." : "Liberar Acesso Premium"}
+            </button>
+
+            <button
+              type="button"
+              disabled={processandoAdmin}
+              onClick={async () => {
+                if (!emailAlunoAdmin.trim()) {
+                  setStatusAdminMsg({ ok: false, msg: "Digite o e-mail do aluno primeiro." });
+                  return;
+                }
+                setProcessandoAdmin(true);
+                const res = await onGerenciarPremiumAluno(emailAlunoAdmin.trim().toLowerCase(), false, 0);
+                setStatusAdminMsg(res);
+                setProcessandoAdmin(false);
+              }}
+              className="px-4 py-2.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 disabled:opacity-50 text-white text-xs font-bold transition"
+            >
+              Revogar Premium
+            </button>
+          </div>
+
+          {statusAdminMsg && (
+            <div
+              className={`p-3 rounded-xl text-xs font-medium border ${
+                statusAdminMsg.ok
+                  ? "bg-emerald-950/50 border-emerald-500/40 text-emerald-300"
+                  : "bg-rose-950/50 border-rose-500/40 text-rose-300"
+              }`}
+            >
+              {statusAdminMsg.msg}
+            </div>
+          )}
+        </div>
+      )}
+
     </div>
   );
 };

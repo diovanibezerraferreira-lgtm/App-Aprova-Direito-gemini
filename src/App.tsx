@@ -27,8 +27,7 @@ import {
   updateProfile,
   type User as FirebaseUser
 } from 'firebase/auth';
-import {
-  collection,
+import { collection,
   doc,
   setDoc,
   deleteDoc,
@@ -36,8 +35,7 @@ import {
   onSnapshot,
   query,
   orderBy,
-  limit
-} from 'firebase/firestore';
+  limit, where, updateDoc } from "firebase/firestore";
 import { auth, googleProvider, db } from './firebase';
 
 interface Question {
@@ -1439,6 +1437,39 @@ export default function App() {
           <MeuPerfilConta
             user={user}
             isPremium={isPremium}
+            isAdmin={isAdmin}
+            onGerenciarPremiumAluno={async (emailAlvo: string, liberar: boolean, planoDias: number) => {
+              if (!isAdmin) return { ok: false, msg: "Acesso negado." };
+              try {
+                const q = query(collection(db, "users"), where("email", "==", emailAlvo));
+                const snap = await getDocs(q);
+                if (snap.empty) {
+                  return {
+                    ok: false,
+                    msg: `Nenhum usuário encontrado com o e-mail "${emailAlvo}". Peça para o aluno criar a conta no app primeiro.`,
+                  };
+                }
+                const expiraEm = liberar
+                  ? new Date(Date.now() + planoDias * 24 * 60 * 60 * 1000).toISOString()
+                  : null;
+                for (const d of snap.docs) {
+                  await updateDoc(d.ref, {
+                    isPremium: liberar,
+                    planoExpiraEm: expiraEm,
+                    liberadoManualmentePor: user?.email || "admin",
+                    atualizadoEm: new Date().toISOString(),
+                  });
+                }
+                return {
+                  ok: true,
+                  msg: liberar
+                    ? `✅ Acesso Premium liberado para ${emailAlvo} por ${planoDias} dias!`
+                    : `✅ Acesso Premium revogado para ${emailAlvo}.`,
+                };
+              } catch (err: any) {
+                return { ok: false, msg: `Erro ao atualizar no Firestore: ${err?.message || err}` };
+              }
+            }}
             onAtualizarNome={async (novoNome) => {
               if (auth.currentUser) {
                 await updateProfile(auth.currentUser, { displayName: novoNome });
