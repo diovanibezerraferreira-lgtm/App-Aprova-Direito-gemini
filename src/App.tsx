@@ -370,6 +370,18 @@ export default function App() {
 
   const questaoAtual = questoesFiltradas[currentIdx] || questoesFiltradas[0];
 
+  const jaPosicionouInicial = React.useRef(false);
+  useEffect(() => {
+    if (questoesFiltradas.length === 0) return;
+    if (!jaPosicionouInicial.current && Object.keys(historicoRespostas).length > 0) {
+      const idxProxima = questoesFiltradas.findIndex((q) => !historicoRespostas[q.id]);
+      if (idxProxima !== -1) {
+        setCurrentIdx(idxProxima);
+      }
+      jaPosicionouInicial.current = true;
+    }
+  }, [questoesFiltradas, historicoRespostas]);
+
   useEffect(() => {
     if (!questaoAtual) return;
     const prev = historicoRespostas[questaoAtual.id];
