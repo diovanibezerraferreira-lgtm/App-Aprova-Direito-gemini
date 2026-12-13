@@ -146,7 +146,7 @@ export default function App() {
   const [disciplinaFiltro, setDisciplinaFiltro] = useState<string>('Todas');
   const [temaFiltro, setTemaFiltro] = useState<string>('Todos');
   const [dificuldadeFiltro, setDificuldadeFiltro] = useState<string>('Todas');
-  const [statusFiltro, setStatusFiltro] = useState<'todas' | 'nao_resolvidas' | 'erradas' | 'acertadas'>('todas');
+  const [statusFiltro, setStatusFiltro] = useState<'todas' | 'nao_resolvidas' | 'erradas' | 'acertadas'>('nao_resolvidas');
 
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -372,15 +372,16 @@ export default function App() {
 
   const jaPosicionouInicial = React.useRef(false);
   useEffect(() => {
-    if (questoesFiltradas.length === 0) return;
-    if (!jaPosicionouInicial.current && Object.keys(historicoRespostas).length > 0) {
+    if (questoes.length === 0) return;
+    const totalHist = Object.keys(historicoRespostas).length;
+    if (!jaPosicionouInicial.current && totalHist > 0) {
       const idxProxima = questoesFiltradas.findIndex((q) => !historicoRespostas[q.id]);
       if (idxProxima !== -1) {
         setCurrentIdx(idxProxima);
       }
       jaPosicionouInicial.current = true;
     }
-  }, [questoesFiltradas, historicoRespostas]);
+  }, [questoes, questoesFiltradas, historicoRespostas]);
 
   useEffect(() => {
     if (!questaoAtual) return;
