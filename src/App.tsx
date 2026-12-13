@@ -1,3 +1,5 @@
+import { BotaoInstalarApp } from "./components/BotaoInstalarApp";
+import { RodapeLegalLGPD, ModalDocumentosLegais, VERSAO_TERMOS } from "./components/DocumentosLegais";
 import { MeuPerfilConta } from './components/MeuPerfilConta';
 import { CentralSuporte } from './components/CentralSuporte';
 import { PlanoEstudosCalendario } from './components/PlanoEstudosCalendario';
@@ -76,6 +78,11 @@ export default function App() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
+  const [aceiteTermosLGPD, setAceiteTermosLGPD] = useState(false);
+  const [explicacaoNvidia, setExplicacaoNvidia] = useState<string>("");
+  const [carregandoNvidia, setCarregandoNvidia] = useState(false);
+  const [aceiteMarketingEmail, setAceiteMarketingEmail] = useState(false);
+  const [modalLegalAuth, setModalLegalAuth] = useState<"termos" | "privacidade" | null>(null);
   const [authError, setAuthError] = useState('');
 
   const [activeTab, setActiveTab] = useState<'inicio' | 'oab' | 'questoes' | 'simulados' | 'pecas' | 'apostilas' | 'desempenho' | 'plano' | 'cupons' | 'suporte' | 'perfil'>('inicio');
@@ -217,23 +224,40 @@ export default function App() {
         }
       }
 
-      const qSnap = await getDocs(collection(db, 'questions'));
-      const lista: Question[] = qSnap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          disciplina: data.disciplina || 'Geral',
-          tema: data.tema || data.assunto || 'Geral',
-          assunto: data.assunto || data.tema || 'Geral',
-          dificuldade: data.dificuldade || 'Médio',
-          banca: data.banca || 'FGV - OAB',
-          ano: data.ano || 2025,
-          enunciado: data.enunciado || '',
-          alternativas: data.alternativas || [],
-          correta: typeof data.correta === 'number' ? data.correta : 0,
-          fundamentacao: data.fundamentacao || '',
-        };
-      });
+      let extrasLocais: Question[] = [];
+      try {
+        const respExtras = await fetch('/questoes-extras.json');
+        if (respExtras.ok) extrasLocais = await respExtras.json();
+      } catch {}
+      let listaFirestore: Question[] = [];
+      try {
+        const qSnap = await getDocs(collection(db, 'questions'));
+        listaFirestore = qSnap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            disciplina: data.disciplina || 'Geral',
+            tema: data.tema || data.assunto || 'Geral',
+            assunto: data.assunto || data.tema || 'Geral',
+            dificuldade: data.dificuldade || 'Médio',
+            banca: data.banca || 'FGV - OAB',
+            ano: data.ano || 2025,
+            enunciado: data.enunciado || '',
+            alternativas: data.alternativas || [],
+            correta: typeof data.correta === 'number' ? data.correta : 0,
+            fundamentacao: data.fundamentacao || '',
+          };
+        });
+      } catch {}
+      const vistos = new Set<string>();
+      const lista: Question[] = [];
+      for (const q of [...extrasLocais, ...listaFirestore]) {
+        const chave = (q.enunciado || '').toLowerCase().trim().slice(0, 140);
+        if (chave && !vistos.has(chave)) {
+          vistos.add(chave);
+          lista.push(q);
+        }
+      }
       setQuestoes(lista);
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), lista }));
@@ -482,8 +506,47 @@ export default function App() {
     }
   };
 
+  
+  const consultarTutorNvidia = async () => {
+    if (!questaoAtual || carregandoNvidia) return;
+    setCarregandoNvidia(true);
+    setExplicacaoNvidia("");
+    try {
+      const resp = await fetch("/api/tutor-nvidia", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enunciado: questaoAtual.enunciado,
+          alternativas: questaoAtual.alternativas,
+          correta: questaoAtual.correta,
+          respostaUsuario: typeof selectedOption !== "undefined" ? selectedOption : undefined,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Erro ao consultar IA");
+      setExplicacaoNvidia(data.resposta || "Sem resposta no momento.");
+    } catch (e: any) {
+      setExplicacaoNvidia("⚠️ Não foi possível gerar a análise agora. Tente novamente em instantes.");
+    } finally {
+      setCarregandoNvidia(false);
+    }
+  };
+
   const handleAuthEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (authMode === "register" && !aceiteTermosLGPD) {
+      setAuthError("Para criar sua conta, confirme ter 18 anos ou mais e aceite os Termos de Uso e a Política de Privacidade (LGPD).");
+      return;
+    }
+    if (authMode === "register") {
+      localStorage.setItem("aprova_consentimento_lgpd", JSON.stringify({
+        versaoTermos: VERSAO_TERMOS,
+        maiorDe18: true,
+        aceiteTermos: true,
+        aceiteMarketingEmail,
+        dataAceite: new Date().toISOString(),
+      }));
+    }
     setAuthError('');
     try {
       if (authMode === 'register') {
@@ -578,6 +641,7 @@ export default function App() {
                 </button>
               )
             )}
+          <BotaoInstalarApp />
           </div>
         </div>
       </header>
@@ -878,6 +942,22 @@ export default function App() {
                           )}
                         </div>
                         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{questaoAtual.fundamentacao}</p>
+                        <div className="pt-2 border-t border-slate-700/70 space-y-2">
+                          <button
+                            type="button"
+                            onClick={consultarTutorNvidia}
+                            disabled={carregandoNvidia}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            {carregandoNvidia ? "Analisando questão com IA NVIDIA..." : "Explicar alternativas com IA NVIDIA"}
+                          </button>
+                          {explicacaoNvidia && (
+                            <div className="p-3 rounded-xl bg-[#0A111F] border border-emerald-500/30 text-xs text-slate-200 whitespace-pre-line leading-relaxed">
+                              {explicacaoNvidia}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1389,6 +1469,70 @@ export default function App() {
                 onChange={(e) => setAuthPassword(e.target.value)}
                 className="w-full bg-[#0A111F] border border-slate-700 rounded-lg px-3 py-2 text-xs"
               />
+              {authMode === "register" && (
+                <div className="space-y-2 pt-1 text-[11px] text-slate-300 leading-snug">
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={aceiteTermosLGPD}
+                      onChange={(e) => setAceiteTermosLGPD(e.target.checked)}
+                      className="mt-0.5 accent-[#E5C158] cursor-pointer"
+                    />
+                    <span>
+                      Declaro ter <strong>18 anos ou mais</strong> e aceito os{" "}
+                      <button
+                        type="button"
+                        onClick={() => setModalLegalAuth("termos")}
+                        className="text-[#E5C158] underline cursor-pointer"
+                      >
+                        Termos de Uso
+                      </button>{" "}
+                      e a{" "}
+                      <button
+                        type="button"
+                        onClick={() => setModalLegalAuth("privacidade")}
+                        className="text-[#E5C158] underline cursor-pointer"
+                      >
+                        Política de Privacidade (LGPD)
+                      </button>
+                      .
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2 cursor-pointer text-slate-400">
+                    <input
+                      type="checkbox"
+                      checked={aceiteMarketingEmail}
+                      onChange={(e) => setAceiteMarketingEmail(e.target.checked)}
+                      className="mt-0.5 accent-[#E5C158] cursor-pointer"
+                    />
+                    <span>
+                      Aceito receber dicas de estudo e novidades por e-mail (opcional, com descadastro a qualquer momento).
+                    </span>
+                  </label>
+                </div>
+              )}
+              {authMode === "login" && (
+                <p className="text-[10px] text-slate-400 leading-snug">
+                  Ao continuar com Google ou entrar, você confirma ter 18+ anos e concorda com nossos{" "}
+                  <button
+                    type="button"
+                    onClick={() => setModalLegalAuth("termos")}
+                    className="text-[#E5C158] underline cursor-pointer"
+                  >
+                    Termos
+                  </button>{" "}
+                  e{" "}
+                  <button
+                    type="button"
+                    onClick={() => setModalLegalAuth("privacidade")}
+                    className="text-[#E5C158] underline cursor-pointer"
+                  >
+                    Privacidade (LGPD)
+                  </button>
+                  .
+                </p>
+              )}
               {authError && <p className="text-xs text-rose-400">{authError}</p>}
               <button type="submit" className="w-full py-2.5 rounded-lg bg-[#E5C158] text-[#0A111F] font-bold text-xs">
                 {authMode === 'login' ? 'Entrar' : 'Cadastrar'}
@@ -1504,6 +1648,13 @@ export default function App() {
           </div>
         </div>
       )}
+      {modalLegalAuth && (
+        <ModalDocumentosLegais
+          abaInicial={modalLegalAuth}
+          onClose={() => setModalLegalAuth(null)}
+        />
+      )}
+      <RodapeLegalLGPD />
     </div>
   );
 }
