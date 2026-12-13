@@ -18,26 +18,30 @@ function montarConteudo(dados: NotificacaoPayload) {
   switch (dados.tipo) {
     case 'boas_vindas':
       return {
-        assunto: 'Bem-vindo(a) ao Aprova Direito — Sua aprovação começa hoje!',
-        htmlEmail: `<div style="font-family:Arial,sans-serif;background:#0A111F;color:#F8FAFC;padding:28px;border-radius:14px;max-width:560px;margin:auto;"><h2 style="color:#E5C158;margin-top:0;">APROVA DIREITO ⚖️</h2><p>Olá, <strong>${primeiroNome}</strong>!</p><p>Sua conta foi criada com sucesso.</p><a href="${urlApp}" style="display:inline-block;margin-top:14px;background:#E5C158;color:#0A111F;font-weight:bold;padding:12px 22px;border-radius:8px;text-decoration:none;">Acessar Plataforma</a></div>`,
+        assunto: `Bem-vindo(a) ao Aprova Direito, ${primeiroNome}`,
+        texto: `Olá, ${primeiroNome}!\n\nSua conta no Aprova Direito foi criada com sucesso.\n\nAcesse a plataforma para iniciar seus estudos: ${urlApp}\n\nQualquer dúvida, basta responder a este e-mail.\n\nEquipe Aprova Direito`,
+        htmlEmail: `<div style="font-family:Arial,sans-serif;color:#1E293B;line-height:1.6;max-width:540px;"><p>Olá, <strong>${primeiroNome}</strong>!</p><p>Sua conta no <strong>Aprova Direito</strong> foi criada com sucesso.</p><p>Você já pode acessar a plataforma e iniciar seus estudos por aqui:<br><a href="${urlApp}" style="color:#0F172A;font-weight:bold;">${urlApp}</a></p><p>Se precisar de qualquer ajuda, basta responder a este e-mail.</p><p>Abraço,<br>Equipe Aprova Direito</p></div>`,
       };
     case 'premium_ativado':
       return {
-        assunto: '👑 Acesso Premium Liberado — Aprova Direito',
-        htmlEmail: `<div style="font-family:Arial,sans-serif;background:#0A111F;color:#F8FAFC;padding:28px;border-radius:14px;max-width:560px;margin:auto;"><h2 style="color:#E5C158;margin-top:0;">👑 ACESSO PREMIUM ATIVADO</h2><p>Olá, <strong>${primeiroNome}</strong>! Seu plano <strong>${dados.plano || 'Premium Completo'}</strong> está ativo.</p><a href="${urlApp}" style="display:inline-block;margin-top:14px;background:#E5C158;color:#0A111F;font-weight:bold;padding:12px 22px;border-radius:8px;text-decoration:none;">Começar Agora</a></div>`,
+        assunto: `Seu acesso Premium foi liberado — Aprova Direito`,
+        texto: `Olá, ${primeiroNome}!\n\nSeu plano ${dados.plano || 'Premium Completo'} já está ativo na plataforma.\n\nAcesse agora: ${urlApp}\n\nBons estudos!\nEquipe Aprova Direito`,
+        htmlEmail: `<div style="font-family:Arial,sans-serif;color:#1E293B;line-height:1.6;max-width:540px;"><p>Olá, <strong>${primeiroNome}</strong>!</p><p>Seu plano <strong>${dados.plano || 'Premium Completo'}</strong> já está ativo no Aprova Direito.</p><p>Acesse sua conta para aproveitar todos os recursos liberados:<br><a href="${urlApp}" style="color:#0F172A;font-weight:bold;">${urlApp}</a></p><p>Bons estudos,<br>Equipe Aprova Direito</p></div>`,
       };
     case 'recuperacao_cupom': {
       const codCupom = dados.cupom || 'APROVA20';
       const descTexto = dados.desconto || '20% de desconto';
       return {
-        assunto: `🎁 Presente para sua aprovação: ${descTexto} no Aprova Direito (Cupom ${codCupom})`,
-        htmlEmail: `<div style="font-family:Arial,sans-serif;background:#0A111F;color:#F8FAFC;padding:28px;border-radius:14px;max-width:560px;margin:auto;border:1px solid #1E293B;"><h2 style="color:#E5C158;margin-top:0;">🎁 UM INCENTIVO PARA SUA APROVAÇÃO</h2><p>Olá, <strong>${primeiroNome}</strong>!</p><p>Liberamos um cupom exclusivo para você desbloquear todo o <strong>Aprova Direito</strong> com <strong>${descTexto}</strong>:</p><div style="background:#101D38;border:1px dashed #E5C158;padding:16px;border-radius:10px;text-align:center;margin:18px 0;"><span style="font-size:22px;font-weight:bold;color:#E5C158;letter-spacing:2px;">${codCupom}</span></div><a href="${urlApp}" style="display:inline-block;margin-top:14px;background:#E5C158;color:#0A111F;font-weight:bold;padding:12px 24px;border-radius:8px;text-decoration:none;">Ativar Meu Desconto</a></div>`,
+        assunto: `Liberei uma condição especial para você no Aprova Direito, ${primeiroNome}`,
+        texto: `Olá, ${primeiroNome}, tudo bem?\n\nVi que você criou sua conta gratuita no Aprova Direito e deixei uma condição especial separada para você ativar o acesso completo (${descTexto}).\n\nBasta informar o código ${codCupom} na tela de assinatura:\n${urlApp}\n\nQualquer dúvida sobre os planos ou estudos, pode me responder por aqui mesmo.\n\nAbraço,\nDiovani — Aprova Direito`,
+        htmlEmail: `<div style="font-family:Arial,sans-serif;color:#1E293B;line-height:1.6;max-width:540px;"><p>Olá, <strong>${primeiroNome}</strong>, tudo bem?</p><p>Vi que você criou sua conta gratuita no <strong>Aprova Direito</strong> e deixei uma condição especial separada para você ativar o acesso completo (<strong>${descTexto}</strong>).</p><p>Basta informar o código <strong>${codCupom}</strong> na hora de ativar sua assinatura:<br><a href="${urlApp}" style="color:#0F172A;font-weight:bold;">${urlApp}</a></p><p>Qualquer dúvida sobre os planos ou sobre a plataforma, pode me responder por aqui mesmo.</p><p>Abraço,<br>Diovani — Aprova Direito</p></div>`,
       };
     }
     default:
       return {
-        assunto: 'Seu PIX do Aprova Direito está pronto',
-        htmlEmail: `<div style="font-family:Arial,sans-serif;background:#0A111F;color:#F8FAFC;padding:28px;border-radius:14px;max-width:560px;margin:auto;"><h2 style="color:#E5C158;margin-top:0;">Pagamento PIX Gerado ⚖️</h2><p>Olá, <strong>${primeiroNome}</strong>! Sua cobrança está aguardando pagamento.</p></div>`,
+        assunto: `Dados do seu PIX — Aprova Direito`,
+        texto: `Olá, ${primeiroNome}!\n\nSua cobrança PIX no Aprova Direito foi gerada e está aguardando pagamento.\n\nAcesse sua conta: ${urlApp}\n\nEquipe Aprova Direito`,
+        htmlEmail: `<div style="font-family:Arial,sans-serif;color:#1E293B;line-height:1.6;max-width:540px;"><p>Olá, <strong>${primeiroNome}</strong>!</p><p>Sua cobrança PIX no <strong>Aprova Direito</strong> foi gerada e está aguardando pagamento.</p><p>Acesse sua conta: <a href="${urlApp}" style="color:#0F172A;font-weight:bold;">${urlApp}</a></p><p>Equipe Aprova Direito</p></div>`,
       };
   }
 }
@@ -48,7 +52,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const dados = req.body as NotificacaoPayload;
   const conteudo = montarConteudo(dados);
   const resendKey = process.env.RESEND_API_KEY;
-  const emailRemetente = process.env.EMAIL_FROM || 'Aprova Direito <onboarding@resend.dev>';
+  const emailRemetente = process.env.EMAIL_FROM || 'Aprova Direito <contato@aprovadireito.app.br>';
 
   if (!resendKey || !dados.email) {
     return res.status(200).json({ ok: false, motivo: 'RESEND_API_KEY não configurada na Vercel ou e-mail vazio.' });
@@ -63,8 +67,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       },
       body: JSON.stringify({
         from: emailRemetente,
+        reply_to: 'contato@aprovadireito.app.br',
         to: [dados.email],
         subject: conteudo.assunto,
+        text: conteudo.texto,
         html: conteudo.htmlEmail,
       }),
     });
