@@ -115,17 +115,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (whatsappUrl && telefoneFormatado) {
     try {
       const isEvolution = whatsappUrl.includes('/message/sendText');
+      const isOmni = whatsappUrl.includes('omni.z-api.io');
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (whatsappToken) {
         if (isEvolution) headers['apikey'] = whatsappToken;
+        else if (isOmni) headers['Authorization'] = `Bearer ${whatsappToken}`;
         else headers['Client-Token'] = whatsappToken;
       }
 
+      const endpointFinal = isOmni && !whatsappUrl.endsWith('/messages') && !whatsappUrl.endsWith('/send-text')
+        ? `${whatsappUrl.replace(/\/$/, '')}/messages`
+        : whatsappUrl;
+
       const bodyWhats = isEvolution
         ? { number: telefoneFormatado, text: conteudo.textoWhats }
+        : isOmni
+        ? { to: telefoneFormatado, type: 'text', text: { body: conteudo.textoWhats } }
         : { phone: telefoneFormatado, message: conteudo.textoWhats };
 
-      const rWhats = await fetch(whatsappUrl, {
+      const rWhats = await fetch(endpointFinal, {
         method: 'POST',
         headers,
         body: JSON.stringify(bodyWhats),
