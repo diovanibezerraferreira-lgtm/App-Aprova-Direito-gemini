@@ -1,3 +1,4 @@
+import { BannerInstalarIOS } from "./components/BannerInstalarIOS";
 import { PainelTrilhasCarreira } from "./components/PainelTrilhasCarreira";
 import { TRILHAS_CARREIRA, type TrilhaCarreira } from "./data/trilhasCarreira";
 import { BotaoInstalarApp } from "./components/BotaoInstalarApp";
@@ -1844,6 +1845,7 @@ export default function App() {
         />
       )}
       <RodapeLegalLGPD />
+          <BannerInstalarIOS />
     </div>
   );
 }

@@ -1,17 +1,24 @@
 {
-  "name": "Aprova Direito - OAB & Concursos Jurídicos",
+  "name": "Aprova Direito - OAB & Concursos",
   "short_name": "Aprova Direito",
-  "description": "Plataforma completa de questões comentadas, simulados cronometrados e tutoria com IA para o Exame da OAB.",
+  "description": "Plataforma inteligente de questões comentadas e preparação para OAB e Concursos Jurídicos.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0B1324",
-  "theme_color": "#111C33",
-  "orientation": "portrait-primary",
+  "orientation": "portrait",
+  "background_color": "#0A111F",
+  "theme_color": "#0A111F",
   "icons": [
     {
-      "src": "/icon-app.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
